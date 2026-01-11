@@ -1,0 +1,47 @@
+<view class="container" style="padding-top: {{navBarHeight + statusBarHeight}}px;">
+  <navigation-bar title="足迹" />
+  
+  <!-- Fixed Header Layer (Glassmorphism Style) -->
+  <view class="fixed-header" style="top: {{navBarHeight + statusBarHeight}}px;">
+      <view class="header-content">
+          <view class="header-pill">
+            <view class="header-decoration">🌍</view>
+            <text class="header-title">{{petName}} 的世界冒险</text>
+          </view>
+      </view>
+  </view>
+  
+  <!-- Scrollable List (Padding top adjusted in WXSS) -->
+  <scroll-view class="footprints-list" scroll-y enable-flex>
+    <block wx:for="{{footprints}}" wx:key="name" wx:for-item="country">
+      <view class="country-section">
+          <view class="country-header">
+            <text class="country-flag">{{country.flag}}</text>
+            <text class="country-name">{{country.name}}</text>
+            <view class="country-line"></view>
+          </view>
+          
+          <!-- Horizontal Scroll Container -->
+          <scroll-view class="city-scroll-x" scroll-x enable-flex>
+              <block wx:for="{{country.cities}}" wx:key="name" wx:for-item="city">
+                <view class="city-card-item" bind:tap="onCityTap" data-city="{{city.name}}">
+                    <image class="city-cover" src="{{city.cover}}" mode="aspectFill" />
+                    <!-- Gradient Overlay -->
+                    <view class="city-info-overlay">
+                        <text class="city-name-lg">{{city.name}}</text>
+                        <text class="city-count-badge">{{city.count}} 张照片</text>
+                    </view>
+                </view>
+              </block>
+              <!-- Padding-right for scroll -->
+              <view class="scroll-spacer"></view>
+          </scroll-view>
+      </view>
+    </block>
+    
+    <!-- Footer Padding -->
+    <view style="height: 100rpx;"></view>
+  </scroll-view>
+  <debug-panel />
+</view>
+<debug-panel />

@@ -1,0 +1,59 @@
+<view class="container">
+  <navigation-bar title=" " back="{{false}}" />
+
+  <!-- Profile Passport Card -->
+  <view class="passport-card" style="margin-top: {{navHeight}}px;">
+    <!-- Top: User Info -->
+    <view class="passport-top">
+        <image class="passport-avatar" src="../../images/avatar_mock.png" mode="aspectFill" />
+        <view class="passport-info">
+            <view class="name-row">
+                <text class="nickname">Chase</text>
+                <image class="edit-icon" src="../../images/icons/edit.png" wx:if="{{false}}" /> <!-- Future feature -->
+            </view>
+            <view class="badge-row">
+                <text class="level-badge">Lv.5 资深铲屎官</text>
+                <text class="id-badge">ID: 888888</text>
+            </view>
+        </view>
+    </view>
+
+    <!-- Divider -->
+    <view class="passport-divider">
+        <view class="circle-notch-l"></view>
+        <view class="dashed-line"></view>
+        <view class="circle-notch-r"></view>
+    </view>
+
+    <!-- Bottom: Stats -->
+    <view class="passport-stats">
+        <view class="p-stat-item">
+            <text class="p-stat-num">{{stats.days}}</text>
+            <text class="p-stat-label">陪伴天数</text>
+        </view>
+        <view class="p-stat-item">
+            <text class="p-stat-num">{{stats.cities}}</text>
+            <text class="p-stat-label">解锁城市</text>
+        </view>
+        <view class="p-stat-item">
+            <text class="p-stat-num">{{stats.photos}}</text>
+            <text class="p-stat-label">收集回忆</text>
+        </view>
+    </view>
+  </view>
+
+  <!-- Menu List -->
+  <view class="menu-list">
+    <block wx:for="{{menuItems}}" wx:key="id">
+        <view class="menu-item" bind:tap="onMenuTap" data-id="{{item.id}}">
+            <view class="menu-left">
+                <text class="menu-icon">{{item.icon}}</text>
+                <text class="menu-title">{{item.title}}</text>
+            </view>
+            <text class="menu-arrow">></text>
+        </view>
+    </block>
+  </view>
+
+  <view class="version-info">Release v1.0.0 Alpha</view>
+</view>

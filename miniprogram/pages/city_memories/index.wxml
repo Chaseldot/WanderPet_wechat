@@ -1,0 +1,93 @@
+<view class="container" style="padding-top: {{statusBarHeight}}px;">
+  <navigation-bar title="{{cityName}}" />
+
+  <!-- Back Button (Since using custom nav) -->
+  <view class="back-btn" style="top: {{statusBarHeight}}px; height: {{navBarHeight}}px;" bind:tap="onBack">
+    <text class="back-icon">←</text>
+  </view>
+
+  <view class="collection-container" style="margin-top: {{navBarHeight}}px; height: calc(100vh - {{navBarHeight}}px);">
+    <!-- Top Header: Avatar -> City -> Counter -->
+    <view class="collection-header">
+        <!-- Pet Info -->
+        <view class="pet-profile">
+            <image class="pet-avatar" src="../../images/avatar_mock.png" mode="aspectFill" />
+            <text class="pet-name">咪咪</text> <!-- Could be dynamic -->
+        </view>
+        
+        <!-- City/Spot Name (Dynamic) -->
+        <text class="header-city-name">{{currentItem.spotName || cityName}}</text>
+
+        <!-- Counter -->
+        <view class="collection-counter">
+            <text class="count-current">{{currentSwiperIndex + 1}}</text>
+            <text class="count-total">/{{stats.total}}</text>
+        </view>
+    </view>
+
+    <!-- Swiper Area -->
+    <swiper 
+        class="memory-swiper" 
+        previous-margin="80rpx" 
+        next-margin="80rpx" 
+        bindchange="onSwiperChange"
+        circular
+    >
+        <block wx:for="{{memories}}" wx:key="id">
+            <swiper-item class="swiper-item-wrapper">
+                <view 
+                    class="memory-poster {{item.isUnlocked ? '' : 'locked'}} {{index === currentSwiperIndex ? 'active' : ''}}"
+                    bind:tap="onCardPreview" 
+                    data-item="{{item}}"
+                >
+                    <image src="{{item.coverImage}}" mode="aspectFill" class="poster-img" />
+                    
+                    <!-- Locked Overlay -->
+                    <view wx:if="{{!item.isUnlocked}}" class="lock-overlay">
+                        <view class="lock-icon">🔒</view>
+                        <text class="lock-text">未解锁</text>
+                    </view>
+
+                    <!-- Read Button (Top Right) -->
+                    <view class="read-btn-overlay" catch:tap="onDetailTap" data-item="{{item}}" wx:if="{{item.isUnlocked}}">
+                        <text class="read-icon">💌</text>
+                        <text class="read-text">读信</text>
+                    </view>
+
+                    <!-- Info Overlay (Bottom) -->
+                    <view class="poster-info" wx:if="{{item.isUnlocked}}">
+                        <view class="info-content">
+                            <text class="poster-spot">{{item.variantName}}</text>
+                            <text class="poster-title">{{item.title}}</text>
+                            <text class="poster-date">{{item.date}}</text>
+                        </view>
+                    </view>
+                    
+                    <!-- Frame Decoration -->
+                    <view class="poster-border"></view>
+                </view>
+            </swiper-item>
+        </block>
+    </swiper>
+    
+    <!-- Bottom Action Area -->
+    <view class="collection-footer">
+        <!-- Unlocked: Share Button -->
+        <block wx:if="{{currentItem.isUnlocked}}">
+            <button class="share-btn" open-type="share">
+                <text class="share-icon">📤</text>
+                <text>分享此回忆</text>
+            </button>
+        </block>
+        
+        <!-- Locked: Not Owned Text -->
+        <block wx:else>
+            <view class="locked-tip-container">
+                <text class="locked-tip-main">🔒 未拥有回忆</text>
+                <text class="locked-tip-sub">继续探索以解锁</text>
+            </view>
+        </block>
+    </view>
+  </view>
+</view>
+<debug-panel />

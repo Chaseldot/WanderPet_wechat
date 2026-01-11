@@ -1,0 +1,64 @@
+{
+    "pages": [
+        "pages/home/index",
+        "pages/gallery/index",
+        "pages/footprints/index",
+        "pages/memorial/index",
+        "pages/my/index",
+        "pages/detail/index",
+        "pages/onboarding/step1/index",
+        "pages/onboarding/step2/index",
+        "pages/location/index",
+        "pages/letter/index",
+        "pages/city_memories/index"
+    ],
+    "window": {
+        "backgroundColor": "#FFFBF5",
+        "backgroundTextStyle": "light",
+        "navigationBarBackgroundColor": "#FFFBF5",
+        "navigationBarTitleText": "WanderPet",
+        "navigationBarTextStyle": "black"
+    },
+    "usingComponents": {
+        "debug-panel": "components/debug-panel/index"
+    },
+    "tabBar": {
+        "color": "#999999",
+        "selectedColor": "#8B5F4D",
+        "backgroundColor": "#FFFBF5",
+        "borderStyle": "black",
+        "list": [
+            {
+                "pagePath": "pages/home/index",
+                "text": "主页",
+                "iconPath": "images/tab_home.png",
+                "selectedIconPath": "images/tab_home_active.png"
+            },
+            {
+                "pagePath": "pages/gallery/index",
+                "text": "时光馆",
+                "iconPath": "images/tab_gallery.png",
+                "selectedIconPath": "images/tab_gallery_active.png"
+            },
+            {
+                "pagePath": "pages/footprints/index",
+                "text": "足迹",
+                "iconPath": "images/tab_footprints.png",
+                "selectedIconPath": "images/tab_footprints_active.png"
+            },
+            {
+                "pagePath": "pages/memorial/index",
+                "text": "纪念",
+                "iconPath": "images/tab_memorial.png",
+                "selectedIconPath": "images/tab_memorial_active.png"
+            },
+            {
+                "pagePath": "pages/my/index",
+                "text": "我的",
+                "iconPath": "images/tab_my.png",
+                "selectedIconPath": "images/tab_my_active.png"
+            }
+        ]
+    },
+    "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,6 @@
+<!-- components/navigation-bar/index.wxml -->
+<view class="nav-bar" style="height: {{navBarHeight}}px; padding-top: {{statusBarHeight}}px; background-color: {{background}};">
+  <view class="nav-content">
+    <text class="nav-title">{{title}}</text>
+  </view>
+</view>

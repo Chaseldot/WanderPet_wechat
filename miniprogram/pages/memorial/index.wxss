@@ -1,0 +1,400 @@
+/* pages/memorial/index.wxss */
+.container {
+  min-height: 100vh;
+  background-color: #FFFBF5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-scroll {
+    flex: 1;
+}
+
+/* 1. Hero Section */
+.hero-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* padding-top handled by inline style in wxml */
+    padding-bottom: 60rpx;
+}
+
+.avatar-container {
+    position: relative;
+    margin-bottom: 24rpx;
+}
+
+.pet-avatar {
+    width: 150rpx;
+    height: 150rpx;
+    border-radius: 50%;
+    border: 6rpx solid #fff;
+    box-shadow: 0 8rpx 20rpx rgba(0,0,0,0.06);
+}
+
+.status-badge {
+    position: absolute;
+    bottom: 0;
+    right: -10rpx;
+    /* Colors handled by inline style */
+    font-size: 22rpx;
+    font-weight: 500;
+    padding: 8rpx 20rpx;
+    border-radius: 30rpx;
+    display: flex; /* Key for dot alignment */
+    align-items: center;
+    box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.05); /* Soft shadow */
+}
+
+.status-dot {
+    width: 14rpx;
+    height: 14rpx;
+    border-radius: 50%;
+    margin-right: 10rpx;
+    flex-shrink: 0;
+}
+
+.hero-name {
+    font-size: 38rpx;
+    font-weight: 700;
+    color: #4A3B32;
+    margin-bottom: 10rpx;
+}
+
+.hero-desc {
+    font-size: 26rpx;
+    color: #9D8F85;
+}
+
+/* Common Section Box */
+.section-box {
+    padding: 0 40rpx;
+    margin-bottom: 50rpx;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+}
+
+.section-icon-emoji {
+    font-size: 34rpx;
+    margin-right: 16rpx;
+}
+
+.section-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: #2c2c2c;
+    letter-spacing: 1rpx;
+}
+
+.add-btn {
+    font-size: 26rpx;
+    color: #CE8965; /* Theme Color */
+    background: #FFF0E6;
+    padding: 8rpx 20rpx;
+    border-radius: 30rpx;
+    font-weight: 500;
+}
+
+.limit-hint {
+    text-align: center;
+    font-size: 22rpx;
+    color: #ccc;
+    margin-top: 16rpx;
+}
+
+/* 2. Day Cards */
+.day-card {
+    background: #fff;
+    border-radius: 32rpx;
+    padding: 30rpx 40rpx;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24rpx;
+    box-shadow: 0 4rpx 24rpx rgba(0,0,0,0.03);
+}
+
+.day-card:active {
+    transform: scale(0.99);
+    transition: transform 0.1s;
+}
+
+.day-left {
+    display: flex;
+    align-items: center;
+}
+
+.icon-sq {
+    width: 90rpx;
+    height: 90rpx;
+    background: #F8EFE6;
+    border-radius: 24rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 24rpx;
+}
+
+.item-emoji {
+    font-size: 40rpx;
+}
+
+.day-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.day-name {
+    font-size: 32rpx;
+    color: #333;
+    font-weight: 500;
+    margin-bottom: 8rpx;
+}
+
+.day-meta-row {
+    display: flex;
+    align-items: center;
+}
+
+.day-date {
+    font-size: 26rpx;
+    color: #999;
+}
+
+.system-tag {
+    font-size: 20rpx;
+    color: #CE8965;
+    background: #FFF0E6;
+    padding: 2rpx 8rpx;
+    border-radius: 8rpx;
+    margin-left: 10rpx;
+}
+
+.day-right {
+    display: flex;
+    align-items: center;
+}
+
+.countdown-box {
+    background: #FFF8F0; 
+    border-radius: 20rpx;
+    padding: 16rpx 24rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 100rpx;
+}
+
+.count-val {
+    font-size: 38rpx;
+    font-weight: bold;
+    color: #CE8965; 
+    line-height: 1;
+    margin-bottom: 6rpx;
+}
+
+.count-val.today {
+    color: #FF7043;
+    font-size: 28rpx;
+}
+
+.count-label {
+    font-size: 22rpx;
+    color: #999;
+}
+
+/* 3. Letters - Redesigned (Left Text, Right Thumb) */
+.letters-container {
+    background: #fff;
+    border-radius: 24rpx;
+    overflow: hidden;
+    box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.02);
+}
+
+.letter-strip {
+    padding: 24rpx 30rpx;
+    display: flex;
+    align-items: center;
+    justify-content: space-between; /* Space out text and thumb */
+    border-bottom: 1rpx solid #F9F9F9;
+}
+
+.letter-strip:last-child {
+    border-bottom: none;
+}
+
+.letter-strip:active {
+    background: #fafafa;
+}
+
+.letter-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-right: 24rpx; /* Space before thumb */
+}
+
+.letter-title {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #4A3B32;
+    margin-bottom: 6rpx;
+}
+
+.letter-snippet {
+    font-size: 26rpx;
+    color: #777;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 6rpx;
+}
+
+.letter-date {
+    font-size: 22rpx;
+    color: #bbb;
+}
+
+.letter-thumb-right {
+    width: 120rpx; /* Larger rectangle */
+    height: 90rpx;
+    border-radius: 12rpx;
+    background: #eee;
+    flex-shrink: 0;
+    object-fit: cover;
+}
+
+.empty-hint {
+    padding: 60rpx;
+    text-align: center;
+    color: #ccc;
+    font-size: 24rpx;
+}
+
+/* Modal Styles */
+/* Same as before, just kept consistent */
+.modal-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    width: 600rpx;
+    background: #fff;
+    border-radius: 32rpx;
+    padding: 40rpx;
+    max-height: 80vh; /* Safety */
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-title {
+    font-size: 36rpx;
+    font-weight: 700;
+    color: #333;
+    text-align: center;
+    margin-bottom: 40rpx;
+    flex-shrink: 0;
+}
+
+.form-item {
+    margin-bottom: 30rpx;
+    flex-shrink: 0;
+}
+
+.form-label {
+    display: block;
+    font-size: 28rpx;
+    color: #666;
+    margin-bottom: 16rpx;
+}
+
+.form-input {
+    background: #F7F7F7;
+    height: 80rpx;
+    padding: 0 24rpx;
+    border-radius: 16rpx;
+    font-size: 30rpx;
+}
+
+.picker-box {
+    background: #F7F7F7;
+    height: 80rpx;
+    line-height: 80rpx;
+    padding: 0 24rpx;
+    border-radius: 16rpx;
+    font-size: 30rpx;
+    color: #333;
+}
+
+.emoji-scroll-container {
+    height: 200rpx; /* Fixed height for scrolling */
+    background: #fff;
+}
+
+.emoji-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20rpx;
+}
+
+.emoji-opt {
+    width: 70rpx;
+    height: 70rpx;
+    background: #F7F7F7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16rpx;
+    font-size: 32rpx;
+    border: 2rpx solid transparent; /* Reserve space for border */
+    box-sizing: border-box; /* Include border in width/height */
+}
+
+.emoji-opt.selected {
+    background: #FFF0E6;
+    border: 2rpx solid #CE8965;
+}
+
+.modal-actions {
+    display: flex;
+    margin-top: 50rpx;
+    gap: 30rpx;
+    flex-shrink: 0;
+}
+
+.btn-cancel, .btn-save {
+    flex: 1;
+    font-size: 30rpx;
+    border-radius: 40rpx;
+}
+
+.btn-cancel {
+    background: #F5F5F5;
+    color: #666;
+}
+
+.btn-save {
+    background: #CE8965;
+    color: #fff;
+}

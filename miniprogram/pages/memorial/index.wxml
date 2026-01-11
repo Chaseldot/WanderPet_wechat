@@ -1,0 +1,136 @@
+<view class="container">
+  <!-- Fix 1: Opaque Background for Nav Bar -->
+  <navigation-bar title="纪念空间" back="{{false}}" background="#FFFBF5" />
+
+  <scroll-view scroll-y class="main-scroll" show-scrollbar="{{false}}">
+      
+      <!-- 1. Top Header -->
+      <!-- Add enough top padding to clear the custom navigation bar -->
+      <!-- Added extra padding (e.g. 20px) for visual breathing room -->
+      <view class="hero-section" style="padding-top: {{navHeight + 20}}px;">
+        <view class="avatar-container">
+            <image class="pet-avatar" src="{{petInfo.avatar}}" mode="aspectFill"></image>
+            <view class="status-badge" style="color: {{petInfo.statusColor}}; background: #fffaef; border: 1rpx solid rgba(0,0,0,0.05);">
+                <view class="status-dot" style="background: {{petInfo.statusColor}};"></view>
+                {{petInfo.statusName}} {{petInfo.statusIcon}}
+            </view>
+        </view>
+        <text class="hero-name">{{petInfo.name}}</text>
+        <text class="hero-desc">{{petInfo.status}}</text>
+      </view>
+
+      <!-- 2. Important Days -->
+      <view class="section-box">
+        <view class="section-header">
+            <view class="header-left">
+                <text class="section-icon-emoji">📍</text>
+                <text class="section-title">重要日子</text>
+            </view>
+            <!-- Always show Add button (Logic handles limit toast) -->
+            <view class="header-right" bind:tap="onAddDayTap">
+                <text class="add-btn">➕ 添加</text>
+            </view>
+        </view>
+        
+        <block wx:for="{{importantDays}}" wx:key="id">
+            <!-- Added bindtap for Edit -->
+            <view class="day-card" bind:tap="onEditDayTap" data-id="{{item.id}}"> 
+                <view class="day-left">
+                    <view class="icon-sq">
+                        <text class="item-emoji">{{item.icon}}</text>
+                    </view>
+                    <view class="day-text">
+                        <text class="day-name">{{item.title}}</text>
+                        <view class="day-meta-row">
+                             <text class="day-date">{{item.displayDate}}</text>
+                             <text class="system-tag" wx:if="{{item.isSystem}}">出发日</text>
+                        </view>
+                    </view>
+                </view>
+                <view class="day-right">
+                    <view class="countdown-box">
+                        <text class="count-val {{item.daysLeft === 0 ? 'today' : ''}}">{{item.daysLeft === 0 ? '今天' : item.daysLeft}}</text>
+                        <text class="count-label" wx:if="{{item.daysLeft !== 0}}">天后</text>
+                    </view>
+                </view>
+            </view>
+        </block>
+        
+        <!-- Limit hint text removed as requested -->
+      </view>
+
+      <!-- 3. My Letters -->
+      <view class="section-box">
+        <!-- Fix 2: Wrap Icon+Title in left container to prevent split -->
+        <view class="section-header">
+            <view class="header-left">
+                <text class="section-icon-emoji">📮</text>
+                <text class="section-title">寄往云端的信</text>
+            </view>
+        </view>
+        
+        <view class="letters-container">
+             <block wx:for="{{replies}}" wx:key="id">
+                <view class="letter-strip" bind:tap="onReplyTap" data-id="{{item.id}}">
+                    <view class="letter-main">
+                        <text class="letter-title">To: {{item.targetName}}</text>
+                        <text class="letter-snippet">{{item.content}}</text>
+                        <text class="letter-date">{{item.date}}</text>
+                    </view>
+                    
+                     <!-- Thumbnail on Right -->
+                    <image class="letter-thumb-right" src="{{item.postcardImage || '../../images/avatar_mock.png'}}" mode="aspectFill" catch:tap="onPostcardTap" data-postcard-id="{{item.postcardId}}"></image>
+                </view>
+             </block>
+             
+             <view wx:if="{{replies.length === 0}}" class="empty-hint">
+                <text>暂无寄出的信件</text>
+             </view>
+        </view>
+      </view>
+
+      <view style="height: 120rpx;"></view>
+  </scroll-view>
+
+  <!-- Add/Edit Modal -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" bind:tap="onCloseModal">
+    <view class="modal-content" catch:tap="stopProp">
+        <view class="modal-title">{{isEditing ? '编辑纪念日' : '添加纪念日'}}</view>
+        
+        <view class="form-item">
+            <text class="form-label">标题</text>
+            <input class="form-input" placeholder="例如: 第一次洗澡" bindinput="onTitleInput" value="{{newDay.title}}" />
+        </view>
+
+        <view class="form-item">
+            <text class="form-label">日期</text>
+            <picker mode="date" value="{{newDay.date}}" bindchange="onDateChange">
+                <view class="picker-box">
+                    {{newDay.date || '选择日期'}}
+                </view>
+            </picker>
+        </view>
+        
+        <view class="form-item">
+             <text class="form-label">图标</text>
+             <!-- Fix 3: Limit height of emoji container -->
+             <scroll-view scroll-y class="emoji-scroll-container">
+                <view class="emoji-wrap">
+                    <block wx:for="{{['🎂','✨','🌊','🏡','📅','❤️','🐱','🐶','🎓','✈️','🎁','🏥','🏆','🎮','🎵','🍔','🚀']}}" wx:key="*this">
+                         <view class="emoji-opt {{newDay.icon === item ? 'selected' : ''}}" bind:tap="onIconSelect" data-icon="{{item}}">{{item}}</view>
+                    </block>
+                </view>
+             </scroll-view>
+        </view>
+
+        <view class="modal-actions">
+            <!-- Order: Delete (if edit) - Cancel - Save -->
+            <button class="btn-cancel" wx:if="{{isEditing && !newDay.isSystem}}" bind:tap="onDeleteDay" style="color: #FF7043; background: #FFF0E6; margin-right: 16rpx;">删除</button>
+            <button class="btn-cancel" bind:tap="onCloseModal">取消</button>
+            <button class="btn-save" bind:tap="onSaveDay">保存</button>
+        </view>
+    </view>
+  </view>
+
+  <debug-panel />
+</view>

@@ -1,0 +1,4 @@
+<view class="container">
+  <text>地点详情 (Location)</text>
+</view>
+<debug-panel />

@@ -1,0 +1,22 @@
+/* components/navigation-bar/index.wxss */
+.nav-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  /* background: transparent; Keep transparent to blend with page bg */
+}
+
+.nav-content {
+  height: 44px; /* Standard nav bar height */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-title {
+  color: #333333; /* Changed from #fff to #333 for visibility on light bg */
+  font-size: 34rpx; /* Standard WeChat nav size */
+  font-weight: 500;
+}

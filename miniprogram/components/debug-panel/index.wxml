@@ -1,0 +1,20 @@
+<movable-area class="debug-area">
+    <movable-view direction="all" class="debug-fab" x="{{x}}" y="{{y}}" bindchange="onChange" bindtouchend="onTouchEnd">
+        <view class="debug-title">🛠 调试</view>
+        <view class="debug-btn-group">
+        <view class="debug-btn" bind:tap="onAddCard">📩 收信</view>
+        <view class="debug-btn reset" bind:tap="onReset">🔄 重置</view>
+        </view>
+    </movable-view>
+</movable-area>
+
+<!-- Global Notification Overlay -->
+<view class="letter-modal-overlay" wx:if="{{showLetterModal}}" bind:tap="onCloseModal">
+    <view class="letter-card" catch:tap="onViewLetter">
+        <view class="card-icon">📮</view>
+        <view class="card-title">收到新来信！</view>
+        <view class="card-info">您的宠物寄回了一张明信片</view>
+        <view class="card-loc">📍 {{newCard.location}}</view>
+        <view class="card-btn">立即查看</view>
+    </view>
+</view>

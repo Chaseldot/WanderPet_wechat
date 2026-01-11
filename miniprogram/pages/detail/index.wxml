@@ -1,0 +1,110 @@
+<!-- pages/detail/index.wxml -->
+<view class="container" style="padding-top: {{navBarHeight + statusBarHeight}}px;">
+  <!-- Custom Nav Bar (Transparent-ish) -->
+  <navigation-bar title="明信片" />
+
+  <!-- Back Button (Custom overlay since we use custom nav) -->
+  <view class="back-btn" style="top: {{statusBarHeight}}px; height: {{navBarHeight}}px;" bind:tap="onBackTap">
+    <text class="back-icon">←</text>
+  </view>
+
+  <scroll-view class="content-scroll" scroll-y style="height: calc(100vh - {{navBarHeight + statusBarHeight}}px);">
+    <!-- 1. Top Image (Actionable) -->
+    <view class="detail-header-img-wrapper" bind:tap="onPreviewImage">
+      <image class="detail-main-img" src="{{postcard.imageUrl}}" mode="aspectFill" />
+      <view class="img-hint-overlay">
+        <text class="hint-text">点击查看大图</text>
+      </view>
+    </view>
+
+    <!-- 2. Letter Body -->
+    <view class="detail-letter-body">
+       <!-- Stamp Area (Top Right) -->
+      <view class="stamp-area">
+        <view class="stamp-box">
+          <text class="stamp-text">{{postcard.location}}</text>
+        </view>
+        <view class="postmark">{{postcard.date}}</view>
+      </view>
+
+      <view class="letter-content">
+        <text class="greeting">亲爱的主人：</text>
+        <text class="body-text">{{postcard.content}}</text>
+        <view class="letter-footer">
+          <text class="signature">—— 你的 {{postcard.petName}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- User Annotation (Sticky Note Style - Outside) -->
+    <view class="user-note-container" wx:if="{{userNote}}" catch:tap="onAddNote">
+      <view class="note-paper">
+          <text class="note-icon">📝</text>
+          <text class="note-text">{{userNote}}</text>
+      </view>
+    </view>
+    
+    <!-- Padding for Actions -->
+    <view style="height: 160rpx;"></view>
+  </scroll-view>
+
+  <!-- Action Bar (Fixed Overlay) -->
+  <view class="action-bar-fixed">
+      <!-- 1. Favorite (Toggleable) -->
+      <view class="action-item {{isFavorite ? 'active' : ''}}" bind:tap="onFavorite">
+        <text class="action-icon">{{isFavorite ? '🌟' : '⭐'}}</text>
+        <text class="action-text">{{isFavorite ? '已收藏' : '收藏'}}</text>
+      </view>
+
+      <!-- 2. Main Action -->
+      <block wx:if="{{isLatest}}">
+        <view class="action-item main-action {{replied ? 'disabled' : ''}}" bind:tap="onReply">
+            <text class="action-icon">{{replied ? '📮' : '✍️'}}</text>
+            <text class="action-text">{{replied ? '已寄出' : '写回信'}}</text>
+        </view>
+      </block>
+      <block wx:else>
+         <view class="action-item main-action" bind:tap="onAddNote">
+            <text class="action-icon">📝</text>
+            <text class="action-text">{{userNote ? '修改标注' : '添加标注'}}</text>
+        </view>
+      </block>
+
+      <!-- 3. Share -->
+      <view class="action-item" bind:tap="onShare">
+        <text class="action-icon">📤</text>
+        <text class="action-text">分享</text>
+      </view>
+  </view>
+
+  <!-- Custom Annotation Modal Overlay -->
+  <view class="modal-overlay" wx:if="{{showNoteModal}}" catch:touchmove="preventMove">
+    <view class="modal-container">
+      <view class="modal-header">
+        <text class="modal-title">我的标注</text>
+        <view class="modal-close" bind:tap="onCloseNoteModal">×</view>
+      </view>
+      
+      <textarea 
+        class="modal-input" 
+        placeholder="写下当时的感受..." 
+        placeholder-class="modal-placeholder"
+        maxlength="50"
+        value="{{tempNote}}"
+        bindinput="onNoteInput"
+        fixed="true"
+        show-confirm-bar="{{false}}"
+        cursor-spacing="100"
+      />
+      
+      <view class="modal-footer">
+        <text class="modal-count {{tempNote.length >= 50 ? 'warn' : ''}}">{{tempNote.length}}/50</text>
+        <view class="modal-btn-group">
+            <view class="modal-btn cancel" bind:tap="onCloseNoteModal">取消</view>
+            <view class="modal-btn confirm" bind:tap="onSaveNote">保存</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+<debug-panel />

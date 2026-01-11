@@ -1,0 +1,39 @@
+<!-- pages/letter/index.wxml -->
+<view class="container" style="padding-top: {{statusBarHeight}}px;">
+  <!-- Header -->
+  <view class="header" style="height: {{navbarHeight}}px;">
+    <view class="close-btn" bind:tap="onBackTap">
+      <text class="close-icon">×</text>
+    </view>
+    <text class="title">写回信</text>
+    <view class="placeholder"></view> <!-- Balance -->
+  </view>
+
+  <!-- Letter Writing Area -->
+  <view class="letter-sheet">
+    <view class="sheet-header">
+      <text class="date">2026.01.10</text>
+      <text class="weather">To: 咪咪</text>
+    </view>
+    
+    <textarea 
+      class="letter-input" 
+      placeholder="想对咪咪说些什么...(限200字)" 
+      placeholder-class="input-placeholder"
+      maxlength="200"
+      bindinput="onInput"
+      auto-show-keyboard="{{true}}"
+    />
+    
+    <view class="sheet-footer">
+      <text class="char-count">{{content.length}}/200</text>
+    </view>
+  </view>
+
+  <!-- Action Button -->
+  <button class="send-btn {{content.length > 0 ? 'active' : ''}}" bind:tap="onSend">
+    <text>投递信件</text>
+    <text class="icon">📮</text>
+  </button>
+</view>
+<debug-panel />

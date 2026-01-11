@@ -1,0 +1,33 @@
+<!-- components/polaroid-card/index.wxml -->
+<view class="polaroid-container">
+  <!-- Photo Area -->
+  <view class="photo-wrapper" bind:tap="onPreview">
+    <image 
+      class="photo" 
+      src="{{imageUrl}}" 
+      mode="aspectFill" 
+      lazy-load
+    />
+    <!-- Location Tag -->
+    <view class="location-tag" wx:if="{{location}}">
+      <text>📍 {{location}}</text>
+    </view>
+
+    <!-- Read Letter Button (Overlay) -->
+    <view class="read-btn" catch:tap="onDetail">
+      <text class="read-icon">💌</text>
+      <text class="read-text">读信</text>
+    </view>
+  </view>
+
+  <!-- Content Area -->
+  <view class="content-wrapper" bind:tap="onDetail">
+    <view class="body">
+      <text class="text">"{{content}}"</text>
+    </view>
+    
+    <view class="footer">
+      <text class="signature-text">—— {{petName}}，{{date}}</text>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,74 @@
+<!-- pages/home/index.wxml -->
+<view class="container" style="padding-top: {{navBarHeight + statusBarHeight}}px;">
+  <navigation-bar title="WanderPet" background="#FFFBF5" />
+
+  <!-- 1. Header Greeting -->
+  <view class="header-section">
+    <view class="greeting">
+      <text>{{greeting}}</text>
+      <text>{{greetingEmoji}}</text>
+    </view>
+  </view>
+
+  <!-- 2. Status Card -->
+  <view class="status-card">
+    <view class="status-left">
+      <view class="avatar">
+        <!-- Placeholder for avatar -->
+        <image class="avatar-img" src="../../images/tab_my_active.png" /> 
+      </view>
+      <view class="status-info">
+        <view class="pet-header-row">
+            <text class="pet-name">{{petStatus.name}}</text>
+            <!-- IP Tag (Right of Name) -->
+            <view class="ip-tag">
+                <text class="ip-icon">📍</text>
+                <text>{{petStatus.location}}</text>
+            </view>
+        </view>
+        <text class="pet-action">{{petStatus.content}}</text>
+      </view>
+    </view>
+    
+    <!-- Status Badge (Right Side) -->
+    <!-- Status Badge (Right Side) -->
+    <view class="status-badge" style="color: {{petStatus.color}}; background: #fff; border: 1rpx solid rgba(0,0,0,0.05);">
+      <view class="status-dot" style="background: {{petStatus.color}};"></view>
+      <text class="status-text">{{petStatus.statusName}} {{petStatus.icon}}</text>
+    </view>
+  </view>
+
+  <!-- 3. Latest Postcard Title -->
+  <block wx:if="{{latestPostcard}}">
+      <view class="section-title">
+        <view class="title-left">
+          <text class="title-icon">📮</text>
+          <text class="title-text">最新明信片</text>
+        </view>
+        <text class="title-time">{{latestPostcard.timeDisplay}}</text>
+      </view>
+
+      <!-- 4. Postcard Content -->
+      <view class="card-container">
+        <polaroid-card 
+          imageUrl="{{latestPostcard.imageUrl}}"
+          title="{{latestPostcard.title}}" 
+          content="{{latestPostcard.summary}}"
+          location="{{latestPostcard.location}}"
+          date="{{latestPostcard.date}}"
+          petName="{{petStatus.name}}"
+          bind:preview="onCardPreview"
+          bind:detail="onCardDetail"
+        />
+      </view>
+  </block>
+
+  <!-- Empty State -->
+  <view wx:else class="empty-state-home">
+      <view class="empty-icon">🍃</view>
+      <text class="empty-text">咪咪正在准备出发...</text>
+      <text class="empty-subtext">点击右下角“收信”模拟旅程开始</text>
+  </view>
+  <!-- Debug Panel (Floating) -->
+  <debug-panel />
+</view>

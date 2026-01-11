@@ -1,0 +1,80 @@
+<!-- pages/gallery/index.wxml -->
+<view class="container" style="padding-top: {{statusBarHeight}}px;">
+  <navigation-bar title="时光馆" />
+
+  <!-- 1. Filter Bar (Sticky) -->
+  <view class="filter-bar" style="top: {{navBarHeight + statusBarHeight}}px;">
+    <!-- Date Picker -->
+    <!-- Date Picker (Native) -->
+    <picker mode="selector" range="{{monthOptions}}" bindchange="bindDateChange">
+        <view class="date-picker">
+            <text class="picker-text">{{currentYear}}年 {{currentMonth}}月</text>
+            <text class="picker-icon">▼</text>
+        </view>
+    </picker>
+
+    <!-- Filter Actions -->
+    <view class="filter-actions">
+        <!-- Favorites Filter Toggle -->
+        <view class="fav-filter {{showFavoritesOnly ? 'active' : ''}}" bind:tap="toggleFavorites">
+            <text>❤️ 只看收藏</text>
+        </view>
+    </view>
+  </view>
+
+  <!-- 2. Waterfall Grid Content -->
+  <scroll-view 
+    class="gallery-scroll" 
+    scroll-y 
+    enable-back-to-top 
+    scroll-with-animation
+    scroll-top="{{scrollTop}}"
+    scroll-into-view="{{scrollIntoViewId}}"
+    bindscroll="onScroll"
+    style="margin-top: {{navBarHeight + 20}}px; height: calc(100vh - {{navBarHeight + statusBarHeight + 60}}px);"
+  >
+    <view class="waterfall-container">
+      <!-- Left Column -->
+      <view class="column">
+        <block wx:for="{{leftCol}}" wx:key="id">
+          <view class="gallery-item" id="card-{{item.id}}" bind:tap="onCardTap" data-id="{{item.id}}" data-islatest="{{index === 0 && !showFavoritesOnly}}"> <!-- Simple Mock: First item is latest -->
+            <view class="img-wrapper">
+                <image class="item-img" src="{{item.imageUrl}}" mode="widthFix" lazy-load />
+                <!-- Overlay Fav Icon -->
+                <view wx:if="{{item.favorite}}" class="fav-overlay">✨</view>
+            </view>
+            <view class="item-footer">
+              <text class="item-date">{{item.date}}</text>
+              <text class="item-loc">{{item.location}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- Right Column -->
+      <view class="column">
+        <block wx:for="{{rightCol}}" wx:key="id">
+          <view class="gallery-item" id="card-{{item.id}}" bind:tap="onCardTap" data-id="{{item.id}}">
+             <view class="img-wrapper">
+                <image class="item-img" src="{{item.imageUrl}}" mode="widthFix" lazy-load />
+                <view wx:if="{{item.favorite}}" class="fav-overlay">✨</view>
+            </view>
+             <view class="item-footer">
+              <text class="item-date">{{item.date}}</text>
+              <text class="item-loc">{{item.location}}</text>
+            </view>
+          </view>
+        </block>
+      </view>
+    </view>
+    
+    <!-- Empty State -->
+    <view wx:if="{{totalCards === 0}}" class="empty-state">
+      <text>还没有收到明信片哦...</text>
+    </view>
+
+    <view class="bottom-spacer"></view>
+  </scroll-view>
+  <debug-panel />
+</view>
+<debug-panel />

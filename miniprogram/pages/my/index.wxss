@@ -1,0 +1,177 @@
+/* pages/my/index.wxss */
+.container {
+  min-height: 100vh;
+  background-color: #FFFBF5;
+  box-sizing: border-box;
+}
+
+/* Passport Card */
+.passport-card {
+    margin: 20rpx 30rpx 40rpx 30rpx;
+    background: #fff;
+    border-radius: 24rpx;
+    box-shadow: 0 8rpx 30rpx rgba(139, 95, 77, 0.08); /* Warm shadow */
+    overflow: hidden;
+    position: relative;
+}
+
+/* Top Section */
+.passport-top {
+    padding: 40rpx;
+    display: flex;
+    align-items: center;
+}
+
+.passport-avatar {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 50%;
+    background: #f0f0f0;
+    border: 4rpx solid #fff;
+    box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.05);
+    margin-right: 32rpx;
+}
+
+.passport-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.name-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.nickname {
+    font-size: 36rpx;
+    font-weight: bold;
+    color: #333;
+    margin-right: 12rpx;
+}
+
+.badge-row {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+}
+
+.level-badge {
+    font-size: 22rpx;
+    color: #fff;
+    background: linear-gradient(90deg, #FF9A9E 0%, #FECFEF 100%);
+    padding: 4rpx 16rpx;
+    border-radius: 20rpx;
+    font-weight: 500;
+}
+
+.id-badge {
+    font-size: 22rpx;
+    color: #bbb;
+}
+
+/* Divider Section */
+.passport-divider {
+    position: relative;
+    height: 30rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dashed-line {
+    width: 90%;
+    height: 2rpx;
+    border-top: 2rpx dashed #eee;
+}
+
+.circle-notch-l, .circle-notch-r {
+    position: absolute;
+    width: 30rpx;
+    height: 30rpx;
+    background: #f7f8fa; /* Match page bg */
+    border-radius: 50%;
+    top: 0;
+}
+
+.circle-notch-l { left: -15rpx; }
+.circle-notch-r { right: -15rpx; }
+
+/* Bottom Stats */
+.passport-stats {
+    padding: 30rpx 0 40rpx 0;
+    display: flex;
+    justify-content: space-around;
+}
+
+.p-stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.p-stat-num {
+    font-size: 40rpx;
+    font-weight: 800; /* Bolder */
+    color: #333;
+    font-family: 'DINAlternate-Bold', sans-serif; /* Try number font if avail */
+}
+
+.p-stat-label {
+    font-size: 24rpx;
+    color: #999;
+    margin-top: 4rpx;
+}
+
+/* Menu List */
+.menu-list {
+    margin: 30rpx;
+    background: #fff;
+    border-radius: 24rpx;
+    overflow: hidden;
+}
+
+.menu-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 32rpx 40rpx;
+    border-bottom: 1rpx solid #f5f5f5;
+}
+
+.menu-item:last-child {
+    border-bottom: none;
+}
+
+.menu-item:active {
+    background: #fcfcfc;
+}
+
+.menu-left {
+    display: flex;
+    align-items: center;
+    gap: 20rpx;
+}
+
+.menu-icon {
+    font-size: 40rpx;
+}
+
+.menu-title {
+    font-size: 30rpx;
+    color: #333;
+}
+
+.menu-arrow {
+    font-size: 28rpx;
+    color: #ccc;
+    font-family: monospace;
+}
+
+.version-info {
+    text-align: center;
+    font-size: 22rpx;
+    color: #ccc;
+    margin-top: 60rpx;
+}

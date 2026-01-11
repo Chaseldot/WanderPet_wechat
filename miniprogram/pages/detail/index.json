@@ -1,0 +1,8 @@
+{
+    "usingComponents": {
+        "navigation-bar": "../../components/navigation-bar/index",
+        "polaroid-card": "../../components/polaroid-card/index",
+        "debug-panel": "../../components/debug-panel/index"
+    },
+    "navigationStyle": "custom"
+}
