@@ -1,0 +1,11 @@
+{
+    "name": "getPostcardDetail",
+    "version": "1.0.0",
+    "description": "Fetch postcard details and signed URLs",
+    "main": "index.js",
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "wx-server-sdk": "latest"
+    }
+}

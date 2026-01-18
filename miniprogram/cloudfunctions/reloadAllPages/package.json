@@ -1,0 +1,11 @@
+{
+    "name": "reloadAllPages",
+    "version": "1.0.0",
+    "description": "Fetch all necessary data for app launch/resume",
+    "main": "index.js",
+    "author": "",
+    "license": "ISC",
+    "dependencies": {
+        "wx-server-sdk": "latest"
+    }
+}

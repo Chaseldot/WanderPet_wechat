@@ -1,6 +1,7 @@
-import { mockService } from '../../services/mockData';
-
 const app = getApp();
+const db = wx.cloud.database();
+
+
 
 const util = require('../../utils/util');
 
@@ -40,15 +41,62 @@ Page({
         this.loadPostcardData(id);
     },
 
-    loadPostcardData: function (id) {
-        const cardData = mockService.getPostcard(id);
-        if (cardData) {
-            this.setData({
-                postcard: cardData,
-                isFavorite: !!cardData.favorite,
-                userNote: cardData.userNote || '',
-                replied: !!cardData.replied
+    loadPostcardData: async function (id) {
+        wx.showLoading({ title: '加载中...' });
+        try {
+            // const cardData = await gameService.getPostcard(id);
+            // New API: getPostcardDetail
+            const res = await wx.cloud.callFunction({
+                name: 'getPostcardDetail',
+                data: { postcardId: id }
             });
+
+            let cardData = res.result.data || res.result;
+
+            if (cardData) {
+                // --- H5 Compatibility: Image URL Conversion ---
+                if (cardData.imageUrl && cardData.imageUrl.startsWith('cloud://')) {
+                    try {
+                        const urlRes = await wx.cloud.getTempFileURL({
+                            fileList: [cardData.imageUrl]
+                        });
+                        if (urlRes.fileList && urlRes.fileList[0] && urlRes.fileList[0].status === 0) {
+                            cardData.imageUrl = urlRes.fileList[0].tempFileURL;
+                        }
+                    } catch (urlErr) {
+                        console.error('[Detail] URL conversion failed', urlErr);
+                    }
+                }
+
+                this.setData({
+                    postcard: cardData,
+                    isFavorite: !!cardData.favorite,
+                    userNote: cardData.userNote || '',
+                    replied: !!cardData.replied
+                });
+
+                // Mark as Read/Ready if not already
+                const updateData = {};
+                if (!cardData.isReady) {
+                    updateData.isReady = true;
+                    updateData.receivedTime = db.serverDate();
+                }
+                if (!cardData.isRead) {
+                    updateData.isRead = true;
+                }
+
+                if (Object.keys(updateData).length > 0) {
+                    db.collection('postcards').doc(id).update({
+                        data: updateData
+                    }).then(() => {
+                        console.log('Postcard record updated (ready/read)');
+                    }).catch(console.error);
+                }
+            }
+        } catch (err) {
+            console.error('[Detail] load failed', err);
+        } finally {
+            wx.hideLoading();
         }
     },
 
@@ -65,11 +113,13 @@ Page({
     // Catch empty event to prevent scroll
     preventMove: function () { },
 
-    onFavorite: function () {
+    onFavorite: async function () {
         const newState = !this.data.isFavorite;
 
         // Persist
-        mockService.updatePostcard(this.data.currentId, { favorite: newState });
+        await db.collection('postcards').doc(this.data.currentId).update({
+            data: { favorite: newState }
+        });
 
         this.setData({
             isFavorite: newState
@@ -91,16 +141,19 @@ Page({
         const card = this.data.postcard;
         // Encode image url to avoid parsing errors
         const imgUrl = encodeURIComponent(card.imageUrl || '');
-        const name = card.title || card.eventName || '明信片';
+        // User requested: targetName should be the postcard's summary
+        const name = card.summary || card.title || card.eventName || '明信片';
 
         wx.navigateTo({
-            url: `/pages/letter/index?id=${card.id}&name=${name}&image=${imgUrl}`,
+            url: `/pages/letter/index?id=${this.data.currentId}&name=${name}&image=${imgUrl}`,
             events: {
-                replySent: () => {
+                replySent: async () => {
                     // Update Local State
                     this.setData({ replied: true });
                     // Persist
-                    mockService.updatePostcard(this.data.currentId, { replied: true });
+                    await db.collection('postcards').doc(this.data.currentId).update({
+                        data: { replied: true }
+                    });
                 }
             }
         });
@@ -122,11 +175,13 @@ Page({
         this.setData({ tempNote: e.detail.value });
     },
 
-    onSaveNote: function () {
+    onSaveNote: async function () {
         const content = this.data.tempNote;
 
         // Persist
-        mockService.updatePostcard(this.data.currentId, { userNote: content });
+        await db.collection('postcards').doc(this.data.currentId).update({
+            data: { userNote: content }
+        });
 
         this.setData({
             userNote: content,

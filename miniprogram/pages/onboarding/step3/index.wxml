@@ -1,0 +1,6 @@
+<!--pages/onboarding/step3/index.wxml-->
+<view class="container">
+  <view class="loading-icon"></view>
+  <view class="status-text">{{statusText}}</view>
+  <view class="sub-text">请稍候，这可能需要一点时间</view>
+</view>

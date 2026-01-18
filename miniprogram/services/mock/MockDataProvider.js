@@ -5,14 +5,14 @@ import {
     MOCK_SUMMARY_TEMPLATES,
     MOCK_CONTENT_TEMPLATES,
     GENERIC_TEXTS
-} from '../data/gameContent';
+} from '../../data/gameContent';
 
 import {
     CONFIG,
     generateTimeline,
-    getCurrentStateFromTimeline,
-    getDebugState
-} from './gameConfig';
+    getDebugState,
+    getCurrentStateFromTimeline
+} from '../gameConfig';
 
 const STORAGE_KEY = 'wanderpet_data_v17';
 const REPLIES_KEY = 'wanderpet_replies_v1';
@@ -22,21 +22,14 @@ const START_TIME_KEY = 'wanderpet_start_time';
 // Default Route (could be dynamic later)
 const DEFAULT_ROUTE = ['country_cn', 'country_jp', 'country_fr', 'country_ch'];
 
-class MockService {
+export class MockDataProvider {
     constructor() {
         // 1. Storage Init
         this.cards = wx.getStorageSync(STORAGE_KEY) || [];
         this.replies = wx.getStorageSync(REPLIES_KEY) || [];
 
-        // 2. Time Sync (Do this FIRST so days can use it)
-        const storedStart = wx.getStorageSync(START_TIME_KEY);
-        if (storedStart) {
-            this.startTime = new Date(storedStart);
-        } else {
-            this.startTime = new Date(); // Default to Now
-            this.startTime.setHours(8, 0, 0, 0); // Normalize to 8 AM if fresh start
-            wx.setStorageSync(START_TIME_KEY, this.startTime.getTime());
-        }
+        // 2. Time Sync (Strictly 8 AM)
+        this._initStartTime();
 
         // 3. Important Days (Depends on Start Time)
         const storedDays = wx.getStorageSync(DAYS_KEY);
@@ -49,11 +42,69 @@ class MockService {
 
         // 4. Pre-calculate Timeline
         this.timeline = generateTimeline(CONFIG, LOCATION_DB, EVENT_DB, DEFAULT_ROUTE);
+        // 5. Time Travel Debug State
+        this.timeOffset = 0; // ms
+    }
+
+    _initStartTime() {
+        const storedStart = wx.getStorageSync(START_TIME_KEY);
+        if (storedStart) {
+            this.startTime = new Date(storedStart);
+        } else {
+            // Force Start Time to be "Current day 8 AM"
+            // This ensures Day 1 starts at 08:00, aligning GlobalHour 0 with Hour of Day 8.
+            const now = new Date();
+            now.setHours(8, 0, 0, 0);
+            this.startTime = now;
+            wx.setStorageSync(START_TIME_KEY, this.startTime.getTime());
+        }
+    }
+
+    // ... (rest of methods)
+
+    resetData() {
+        this.cards = []; this._save();
+        this.replies = []; this._saveReplies();
+
+        this.timeOffset = 0; // Reset Time Travel
+
+        // Reset Start Time to Now
+        wx.removeStorageSync(START_TIME_KEY);
+        this._initStartTime();
+
+        this.importantDays = this._getDefaultDays();
+        this._saveDays();
+
+        // Refresh Timeline
+        this.timeline = generateTimeline(CONFIG, LOCATION_DB, EVENT_DB, DEFAULT_ROUTE);
+
+        return true;
+    }
+
+
+
+    // --- Time Travel Debug Methods ---
+    addTimeOffset(hours) {
+        this.timeOffset += hours * 60 * 60 * 1000;
+        return this.getTimeStatus(); // Return the new status directly
+    }
+
+    getTimeStatus() {
+        // Virtual Time = Real Server Time + Total Bias
+        const realNow = new Date();
+        const virtualNow = new Date(realNow.getTime() + this.timeOffset);
+
+        const diffMs = virtualNow - this.startTime;
+        const dayIndex = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1; // Day 1 is first day
+
+        return {
+            virtualTime: virtualNow,
+            dayIndex: Math.max(1, dayIndex),
+            totalBiasHours: this.timeOffset / (1000 * 60 * 60)
+        };
     }
 
     _getDefaultDays() {
-        // Use current time as default departure if startTime not yet set (init) 
-        // OR use this.startTime if called from Reset.
         const start = this.startTime || new Date();
         const y = start.getFullYear();
         const m = start.getMonth() + 1;
@@ -66,41 +117,29 @@ class MockService {
             displayDate: `${y}年${m}月${d}日`,
             fullDate: `${y}-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`,
             icon: '🚀',
-            // targetDate removed to allow dynamic "Next Occurrence" calc in frontend (memorial/index.js)
-            // ensuring "Today" handling works for day 0.
             type: 'departure',
             isSystem: true
         }];
     }
 
-    _getDateStr(date) {
-        const y = date.getFullYear();
-        const m = (date.getMonth() + 1).toString().padStart(2, '0');
-        const d = date.getDate().toString().padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
 
     // --- Core Game Loop ---
 
-    getPetStatus() {
-        const now = new Date();
+    getPetState() {
+        const realNow = new Date();
+        const now = new Date(realNow.getTime() + this.timeOffset);
         const diffMs = now - this.startTime;
         const currentGlobalHour = diffMs / (1000 * 60 * 60);
 
         // --- NAP CALCULATION ---
-        // Use Global Hour for consistent seed
         const dayIndex = Math.floor(currentGlobalHour / 24);
-        // Cast to integer for stable seed
         const daySeed = Math.floor((this.startTime.getTime() / (1000 * 60 * 60 * 24)) + dayIndex);
 
         let napStatus = null;
-        // Nap Check: 30% chance
         if ((daySeed % 100) < (CONFIG.napProbability * 100)) {
-            // Determine Nap Slot for today via seed
             const slotOffset = daySeed % (CONFIG.napEndHour - CONFIG.napStartHour - CONFIG.napDuration);
             const napStart = CONFIG.napStartHour + slotOffset;
 
-            // Check against Real Time Hour (since we're in debug mode)
             const h = now.getHours();
             if (h >= napStart && h < napStart + CONFIG.napDuration) {
                 napStatus = { state: 'NAP', desc: '打盹中', icon: '💤', isActive: true };
@@ -108,17 +147,31 @@ class MockService {
         }
 
         // --- DEBUG MODE: REAL TIME ALIGNMENT & ROUTINE ONLY ---
-        // 1. Resolve Location Context (Keep using global flow for location stability)
-        const locationContext = this._findLocationContext(currentGlobalHour);
-        const locationName = locationContext.name;
 
-        // 2. Resolve Activity State (Routine + Nap Only, Real Time)
-        const hourOfDay = now.getHours();
-        const status = getDebugState(hourOfDay, CONFIG, napStatus);
+        // 1. Calculate Status from Timeline (includes Transit / Writing)
+        // We pass the calculated napStatus into it.
+        const status = getCurrentStateFromTimeline(this.timeline, currentGlobalHour, CONFIG, napStatus);
 
-        // 3. Resolve Content (Dual Layer)
+        // 2. Resolve Location Name (Dynamic or Static)
+        let locationName = '...';
+        if (status.meta && (status.state === 'TRANSIT' || status.state === 'WRITING')) {
+            // Dynamic Location from Event
+            if (status.meta.type.includes('TRANSIT')) {
+                locationName = status.meta.targetCity ? `前往${status.meta.targetCity}` : (status.desc || '旅途中');
+            } else if (status.meta.type === 'WRITING') {
+                locationName = `${status.meta.country} · ${status.meta.city}`;
+            }
+        }
+
+        if (locationName === '...') {
+            // Fallback to "Where am I based on hour?"
+            const locationContext = this._findLocationContext(currentGlobalHour);
+            locationName = locationContext.name;
+        }
+
         let text = '...';
-        // A. Specific (Spot DB)
+        // A. Specific (Spot DB) - Only if exploring/routine in a city
+        const locationContext = this._findLocationContext(currentGlobalHour);
         if (locationContext.spotId) {
             const spotData = this._getSpotData(locationContext.spotId);
             if (spotData) {
@@ -133,7 +186,7 @@ class MockService {
             }
         }
 
-        // B. Generic Fallback (If no specific text found)
+        // B. Generic Fallback
         if (text === '...') {
             let key = 'explore';
             if (status.state === 'SLEEP') key = 'sleep';
@@ -141,14 +194,12 @@ class MockService {
             if (status.state === 'SOLITUDE') key = 'rest';
             if (status.state === 'WRITING') key = 'writing';
             if (status.state === 'NAP') key = 'nap';
-
-            if (status.state === 'TRANSIT') key = 'transit'; // Simplified for debug
+            if (status.state === 'TRANSIT') key = 'transit';
 
             const pool = GENERIC_TEXTS[key] || GENERIC_TEXTS['explore'];
             text = this._pickRandom(pool);
         }
 
-        // 3. Trigger Postcard Check (Side Effect)
         this._checkAndGeneratePostcard(currentGlobalHour);
 
         return {
@@ -159,9 +210,11 @@ class MockService {
         };
     }
 
-    // Check if we passed a WRITING event end-time
     _checkAndGeneratePostcard(currentGlobalHour) {
-        // Find events that are 'WRITING', strictly ended, and not collected.
+        // We use the virtual hour passed in
+        // But we also need 'now' for timestamping
+        const realNow = new Date();
+        const now = new Date(realNow.getTime() + this.timeOffset);
         const writingEvents = this.timeline.filter(e =>
             e.type === 'WRITING' &&
             e.end <= currentGlobalHour
@@ -180,11 +233,7 @@ class MockService {
 
     _generateCard(event) {
         const spot = this._getSpotData(event.spotId);
-
-        // Generate Content
         const staticEvent = EVENT_DB.find(e => e.id === event.eventId);
-
-        // Use hash for content stability
         const seed = this._hashComp(event.eventId);
 
         const contentData = {
@@ -196,17 +245,15 @@ class MockService {
         const newCard = {
             id: this.cards.length + 1,
             eventId: event.eventId,
-            imageUrl: '/images/placeholder_pet.jpg', // Placeholder
+            imageUrl: '/images/placeholder_pet.jpg', // Standard placeholder
             location: `${event.country} · ${event.city}`,
             eventName: staticEvent ? staticEvent.eventName : '一张明信片',
-            // Mock Content Generation
             variantName: this._pickBySeed(MOCK_VARIANT_TEMPLATES, seed, 1, contentData),
             title: this._pickBySeed(MOCK_VARIANT_TEMPLATES, seed, 1, contentData),
             summary: this._pickBySeed(MOCK_SUMMARY_TEMPLATES, seed, 2, contentData),
             content: this._pickBySeed(MOCK_CONTENT_TEMPLATES, seed, 3, contentData),
-
             petName: '咪咪',
-            date: this._formatTime(this.startTime.getTime() + event.end * 3600 * 1000), // Card Date = Completion Time
+            date: this._formatTime(this.startTime.getTime() + event.end * 3600 * 1000),
             createTime: this.startTime.getTime() + event.end * 3600 * 1000,
             receivedTime: '刚刚',
             favorite: false,
@@ -220,8 +267,6 @@ class MockService {
     // --- Helpers ---
 
     _findLocationContext(hour) {
-        // Default Start Context (Before any event)
-        // Check route[0] -> LOCATION_DB
         const startCountryKey = DEFAULT_ROUTE[0];
         const startCountry = LOCATION_DB[startCountryKey];
         const startCityKey = Object.keys(startCountry.cities)[0];
@@ -230,13 +275,11 @@ class MockService {
             spotId: null
         };
 
-        // 1. Check for Active Event
         const activeEvt = this.timeline.find(e => hour >= e.start && hour < e.end);
         if (activeEvt) {
             if (activeEvt.city) {
                 return { name: `${activeEvt.country} · ${activeEvt.city}`, spotId: activeEvt.spotId };
             }
-            // Active Transit
             if (activeEvt.type.includes('TRANSIT')) {
                 if (activeEvt.targetCountry || activeEvt.targetCity) {
                     return { name: `旅途中 · 前往${activeEvt.targetCountry || activeEvt.targetCity}` };
@@ -245,31 +288,18 @@ class MockService {
             }
         }
 
-        // 2. Look Backwards (Gap Filler)
-        // Find the last event that ended before or at 'hour'
         const pastEvents = this.timeline.filter(e => e.end <= hour);
-
-        if (pastEvents.length === 0) {
-            return startContext; // Start at Origin
-        }
-
-        // Loop back through past events to find the last "Stable Location"
-        // Stable = Writing or Buffer or Completed Transit
+        if (pastEvents.length === 0) return startContext;
 
         const lastEvt = pastEvents[pastEvents.length - 1];
-
-        // If last event was City/Writing/Buffer -> We are still there
         if (lastEvt.city) {
             return { name: `${lastEvt.country} · ${lastEvt.city}`, spotId: lastEvt.spotId };
         }
-
-        // If last event was TRANSIT -> We have arrived at Target
         if (lastEvt.type.includes('TRANSIT')) {
             if (lastEvt.targetCountry && lastEvt.targetCity) {
                 return { name: `${lastEvt.targetCountry} · ${lastEvt.targetCity}` };
             }
         }
-
         return { name: '旅途中' };
     }
 
@@ -311,10 +341,9 @@ class MockService {
     _saveDays() { wx.setStorageSync(DAYS_KEY, this.importantDays); }
     _saveReplies() { wx.setStorageSync(REPLIES_KEY, this.replies); }
 
-    // --- Public API / Legacy Wrappers ---
+    // --- Public API ---
 
     getImportantDays() {
-        // Self-healing: If somehow empty, restore default
         if (!this.importantDays || this.importantDays.length === 0) {
             this.importantDays = this._getDefaultDays();
             this._saveDays();
@@ -328,6 +357,7 @@ class MockService {
         this._saveDays();
         return true;
     }
+
     updateImportantDay(id, up) {
         const idx = this.importantDays.findIndex(d => d.id == id);
         if (idx !== -1) {
@@ -337,6 +367,7 @@ class MockService {
         }
         return false;
     }
+
     deleteImportantDay(id) {
         const idx = this.importantDays.findIndex(d => d.id == id);
         if (idx !== -1 && !this.importantDays[idx].isSystem) {
@@ -357,19 +388,9 @@ class MockService {
     getAllPostcards() { return [...this.cards].sort((a, b) => b.id - a.id); }
     getPostcard(id) { return this.cards.find(c => c.id == id); }
     getLatestPostcard() { return this.cards.length ? this.cards[this.cards.length - 1] : null; }
-    getDepartureDay() {
-        // Use logic helper safely
-        const days = this.getImportantDays();
-        return days.find(d => d.id === 'departure');
-    }
 
-    // Debug Trigger: Advance time to next writing event
-    addNextPostcard() {
-        // For debugging, we can't truly "Add" without shifting time.
-        // But we can force-find the next uncollected event and "Generate" it as if time passed.
-        // Or simply "Shift" start time back by 24 hours to simulate a day passing?
-
-        // Better: Just generate the next card in sequence regardless of time, for Preview Safety.
+    // Debug Trigger
+    triggerNextPostcard() {
         const nextEvent = this.timeline.find(e => e.type === 'WRITING' && !this.cards.some(c => c.eventId === e.eventId));
         if (nextEvent) {
             this._generateCard(nextEvent);
@@ -389,7 +410,6 @@ class MockService {
             if (!stats[country]) stats[country] = {};
             if (!stats[country][city]) {
                 stats[country][city] = { count: 0, cover: '', summary: card.summary };
-                // Find cover
                 const cData = Object.values(LOCATION_DB).find(c => c.name === country);
                 if (cData) {
                     const ctData = Object.values(cData.cities).find(ct => ct.name === city);
@@ -414,18 +434,88 @@ class MockService {
         });
     }
 
+    // --- Missing Methods Implementation ---
+
+    updatePostcard(id, updates) {
+        const idx = this.cards.findIndex(c => c.id == id);
+        if (idx !== -1) {
+            this.cards[idx] = { ...this.cards[idx], ...updates };
+            this._save();
+            return true;
+        }
+        return false;
+    }
+
+    getCityCollection(cityName) {
+        // 1. Find City Config in LOCATION_DB
+        let cityData = null;
+        let countryName = '';
+
+        // Flatten search
+        for (const cKey in LOCATION_DB) {
+            const c = LOCATION_DB[cKey];
+            const cityKey = Object.keys(c.cities).find(ck => c.cities[ck].name === cityName);
+            if (cityKey) {
+                cityData = c.cities[cityKey];
+                countryName = c.name;
+                break;
+            }
+        }
+
+        if (!cityData || !cityData.spots) {
+            return { items: [], unlocked: 0, total: 0 };
+        }
+
+        // 2. Build Items List (All Spots)
+        const spots = Object.keys(cityData.spots).map(k => ({ ...cityData.spots[k], id: k }));
+
+        // 3. Match with Unlocked Cards
+        const items = spots.map(spot => {
+            // Find if we have a card for this spot? 
+            // Actually `spotId` is in the event.
+            // A spot might have multiple events/cards?
+            // "Memories" usually maps 1-to-1 with Spots or specific potential events.
+            // For now, let's assume if ANY card exists for this spot (or location match), it's unlocked.
+
+            // Loose match: check if any card location matches this city AND maybe implied spot?
+            // Since card data only stores "Location String" (Country · City) and "Spot Name" (in content), 
+            // it's hard to map back exactly 1-to-1 without SpotID in card. 
+            // WAIT, `_generateCard` stores `eventId`. `EVENT_DB` has `spotId`.
+
+            // Let's check matching cards by SpotID via EventDB
+            const unlockedCard = this.cards.find(c => {
+                const evt = EVENT_DB.find(e => e.id === c.eventId);
+                return evt && evt.spotId === spot.id;
+            });
+
+            return {
+                id: spot.name, // unique key
+                coverImage: unlockedCard ? unlockedCard.imageUrl : (spot.coverImage || cityData.coverImage || '/images/mock_scenery.png'),
+                name: spot.name,
+                isUnlocked: !!unlockedCard,
+                cardId: unlockedCard ? unlockedCard.id : null
+            };
+        });
+
+        const unlockedCount = items.filter(i => i.isUnlocked).length;
+
+        return {
+            items: items,
+            unlocked: unlockedCount,
+            total: items.length
+        };
+    }
+
     resetData() {
         this.cards = []; this._save();
         this.replies = []; this._saveReplies();
 
-        // Reset Time FIRST
+        this.timeOffset = 0; // Reset Time Travel
+
         this.startTime = new Date();
         wx.setStorageSync(START_TIME_KEY, this.startTime.getTime());
 
-        // Then Reset Days Logic (using new time)
         this.importantDays = this._getDefaultDays();
         this._saveDays();
     }
 }
-
-export const mockService = new MockService();

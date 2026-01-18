@@ -1,6 +1,8 @@
-import { mockService } from '../../services/mockData';
-
 const app = getApp();
+const db = wx.cloud.database();
+const _ = db.command;
+
+
 
 Page({
   data: {
@@ -40,59 +42,119 @@ Page({
     this.loadData();
   },
 
-  loadData: function () {
-    const replies = mockService.getAllReplies();
-    const days = mockService.getImportantDays();
-    const status = mockService.getPetStatus(); // Fetch real-time status
+  loadData: async function (isSilent = false) {
+    if (!isSilent) wx.showLoading({ title: '加载中...' });
+    try {
+      // 1. Replies
+      let replies = [];
+      try {
+        const resReplies = await db.collection('replies')
+          .where({ _openid: app.globalData.openid }) // Use real openid
+          .orderBy('date', 'desc')
+          .get();
+        replies = resReplies.data;
+      } catch (e) {
+        console.warn('Replies collection missing or query failed', e);
+        // Fallback to empty if collection missing, don't crash entire page
+        replies = [];
+      }
 
-    // UPDATE: Calculate "Traveling for X days" dynamic status
-    const departureDay = mockService.getDepartureDay();
-    // Default to today if something fails, but mock data ensures it exists
-    const startStr = departureDay ? (departureDay.fullDate || departureDay.dateStr) : '2025-01-01';
-    const start = new Date(startStr);
-    const now = new Date();
-    // Reset hours for clean day diff
-    start.setHours(0, 0, 0, 0);
-    now.setHours(0, 0, 0, 0);
+      // 2. Important Days
+      // Fetched from User Doc
+      const userQuery = await db.collection('users').where({ _openid: app.globalData.openid }).get();
+      if (!userQuery.data || userQuery.data.length === 0) {
+        console.warn('User not found in Memorial');
+        return;
+      }
+      const userData = userQuery.data[0];
+      this.setData({ userDocId: userData._id });
 
-    // Logic: If start > now (future), it's 0 days. Else calc diff.
-    let diffDays = 0;
-    if (now >= start) {
-      const diffTime = Math.abs(now - start);
-      diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      // NEW: Read from first pet, with fallback to legacy root level
+      let days = [];
+      if (userData.pets && userData.pets[0] && userData.pets[0].importantDays) {
+        days = userData.pets[0].importantDays;
+      } else {
+        days = userData.importantDays || [];
+      }
+
+      // Manual Injection of Departure Day if missing
+      if (!days.find(d => d.id === 'departure')) {
+        const startDate = userData.startTime ? new Date(userData.startTime) : new Date();
+        const y = startDate.getFullYear();
+        const m = (startDate.getMonth() + 1).toString().padStart(2, '0');
+        const d = startDate.getDate().toString().padStart(2, '0');
+
+        days.unshift({
+          id: 'departure',
+          title: '出发去旅行',
+          dateStr: `${y}-${m}-${d}`, // Legacy format support
+          fullDate: `${y}-${m}-${d}`,
+          icon: '🚀',
+          isSystem: true
+        });
+      }
+
+      // 3. Status
+      const resStatus = await wx.cloud.callFunction({ name: 'getPetState' });
+      const status = resStatus.result;
+
+      // UPDATE: Calculate "Traveling for X days" dynamic status
+      const departureDay = days.find(d => d.id === 'departure');
+      // Default to today if something fails, but mock data ensures it exists
+      const startStr = departureDay ? (departureDay.fullDate || departureDay.dateStr) : '2025-01-01';
+      const start = new Date(startStr);
+      const now = status.virtualTime ? new Date(status.virtualTime) : new Date();
+      // Reset hours for clean day diff
+      start.setHours(0, 0, 0, 0);
+      now.setHours(0, 0, 0, 0);
+
+      // Logic: If start > now (future), it's 0 days. Else use dayIndex if available
+      let diffDays = 0;
+      if (status && status.dayIndex) {
+        diffDays = status.dayIndex;
+      } else if (now >= start) {
+        const diffTime = Math.abs(now - start);
+        diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Align with "Day X"
+      }
+
+      this.setData({
+        'petInfo.name': status.petName || '咪咪',
+        'petInfo.avatar': status.avatarUrl || '../../images/avatar_mock.png',
+        'petInfo.status': `已出发旅行 ${diffDays} 天`,
+        'petInfo.statusName': status.desc || '旅行中', // Bind real status
+        'petInfo.statusIcon': status.icon,
+        'petInfo.statusColor': status.color || '#4A90E2' // Add color binding
+      });
+
+      // Process countdowns
+      let processedDays = days.map(day => {
+        const dateToUse = day.fullDate || this.convertToFullDate(day.dateStr);
+        // Use dynamic target calculation if not explicitly set (or if we want to refresh it)
+        // Note: _getDefaultDays used to set targetDate hardcoded. 
+        // We prefer dynamic to handle "Today" correctly.
+        return {
+          ...day,
+          displayDate: this.formatDisplayDate(dateToUse),
+          daysLeft: this.calculateCountdown(day.targetDate || this.getNextTargetDate(dateToUse))
+        };
+      });
+
+      // Sort: System Day First, then by daysLeft ASC
+      processedDays.sort((a, b) => {
+        if (a.isSystem) return -1;
+        if (b.isSystem) return 1;
+        return a.daysLeft - b.daysLeft;
+      });
+
+      this.setData({
+        replies: replies,
+        importantDays: processedDays
+      });
+    } catch (err) {
+      console.error('[Memorial] loadData failed', err);
+    } finally {
+      if (!isSilent) wx.hideLoading();
     }
-
-    this.setData({
-      'petInfo.status': `已出发旅行 ${diffDays} 天`,
-      'petInfo.statusName': status.desc || '旅行中', // Bind real status
-      'petInfo.statusIcon': status.icon,
-      'petInfo.statusColor': status.color || '#4A90E2' // Add color binding
-    });
-
-    // Process countdowns
-    let processedDays = days.map(day => {
-      const dateToUse = day.fullDate || this.convertToFullDate(day.dateStr);
-      // Use dynamic target calculation if not explicitly set (or if we want to refresh it)
-      // Note: _getDefaultDays used to set targetDate hardcoded. 
-      // We prefer dynamic to handle "Today" correctly.
-      return {
-        ...day,
-        displayDate: this.formatDisplayDate(dateToUse),
-        daysLeft: this.calculateCountdown(day.targetDate || this.getNextTargetDate(dateToUse))
-      };
-    });
-
-    // Sort: System Day First, then by daysLeft ASC
-    processedDays.sort((a, b) => {
-      if (a.isSystem) return -1;
-      if (b.isSystem) return 1;
-      return a.daysLeft - b.daysLeft;
-    });
-
-    this.setData({
-      replies: replies,
-      importantDays: processedDays
-    });
   },
 
   // --- Logic Helpers ---
@@ -225,7 +287,7 @@ Page({
     this.setData({ 'newDay.icon': e.currentTarget.dataset.icon });
   },
 
-  onSaveDay: function () {
+  onSaveDay: async function () {
     const { title, date, icon, isSystem } = this.data.newDay;
 
     // Validation
@@ -267,18 +329,67 @@ Page({
 
     if (this.data.isEditing) {
       // Update
-      const success = mockService.updateImportantDay(this.data.editingId, dayPayload);
-      if (success) {
+      // Update array locally then construct full new array to update doc
+      // Since it's an array and we want to replace one item, we need to read-modify-write?
+      // Or pull updated list? We loaded `days` in `loadData`, but `this.data.importantDays` has processed data.
+      // Better to fetch fresh, modify, save. Or trust `this.data.importantDays` but it has formatting.
+      // We should use the raw `userData.importantDays` (fetched in loadData, but not saved in data?).
+      // Simplest: `loadData` saved `importantDays` (processed). 
+      // We should store raw days separately or strip extra fields.
+
+      // Fetch latest to be safe
+      const userDoc = await db.collection('users').doc(this.data.userDocId).get();
+      const userDataRes = userDoc.data;
+      let pets = userDataRes.pets || [];
+      if (pets.length === 0) return;
+
+      let currentDays = (pets[0] && pets[0].importantDays) || userDataRes.importantDays || [];
+      const index = currentDays.findIndex(d => d.id == this.data.editingId);
+
+      if (index > -1) {
+        currentDays[index] = { ...currentDays[index], ...dayPayload };
+
+        // Update the first pet's importantDays
+        pets[0].importantDays = currentDays;
+
+        await db.collection('users').doc(this.data.userDocId).update({
+          data: {
+            pets: pets,
+            importantDays: _.remove() // Clean up legacy root if it exists
+          }
+        });
         wx.showToast({ title: '已更新', icon: 'success' });
       }
+      const success = true;
     } else {
       // Create
-      const success = mockService.addImportantDay(dayPayload); // Service enforces limit too
-      if (success) {
-        wx.showToast({ title: '已添加', icon: 'success' });
-      } else {
+      // Create
+      // Fetch current, check limit, push
+      const userDoc = await db.collection('users').doc(this.data.userDocId).get();
+      const userDataRes = userDoc.data;
+      let pets = userDataRes.pets || [];
+      if (pets.length === 0) return;
+
+      let currentDays = (pets[0] && pets[0].importantDays) || userDataRes.importantDays || [];
+
+      if (currentDays.length >= 3) {
         wx.showToast({ title: '数量已达上限', icon: 'none' });
+        return;
       }
+
+      const newId = Date.now().toString();
+      const newEntry = { id: newId, ...dayPayload };
+      currentDays.push(newEntry);
+
+      pets[0].importantDays = currentDays;
+
+      await db.collection('users').doc(this.data.userDocId).update({
+        data: {
+          pets: pets,
+          importantDays: _.remove() // Clean up legacy root
+        }
+      });
+      wx.showToast({ title: '已添加', icon: 'success' });
     }
 
     this.setData({ showAddModal: false });
@@ -296,9 +407,29 @@ Page({
       content: '确定要删除这个日子吗？',
       success: (res) => {
         if (res.confirm) {
-          mockService.deleteImportantDay(this.data.editingId);
-          this.setData({ showAddModal: false });
-          this.loadData();
+          // gameService.deleteImportantDay(this.data.editingId);
+          // Delete
+          (async () => {
+            const userDoc = await db.collection('users').doc(this.data.userDocId).get();
+            const userDataRes = userDoc.data;
+            let pets = userDataRes.pets || [];
+            if (pets.length === 0) return;
+
+            let currentDays = (pets[0] && pets[0].importantDays) || userDataRes.importantDays || [];
+            const newDays = currentDays.filter(d => d.id != this.data.editingId);
+
+            pets[0].importantDays = newDays;
+
+            await db.collection('users').doc(this.data.userDocId).update({
+              data: {
+                pets: pets,
+                importantDays: _.remove() // Clean up legacy root
+              }
+            });
+
+            this.setData({ showAddModal: false });
+            this.loadData();
+          })();
         }
       }
     });
@@ -327,5 +458,21 @@ Page({
         url: `/pages/detail/index?id=${pid}`
       });
     }
+  },
+
+  onPullDownRefresh: function () {
+    this.loadData().then(() => {
+      wx.stopPullDownRefresh();
+    });
+  },
+
+  onTabItemTap: function (item) {
+    // User Request: Disable automatic refresh
+    // this.loadData();
+  },
+
+  loadLatest: function () {
+    console.log('[Memorial] loadLatest triggered');
+    this.loadData(true);
   }
 })

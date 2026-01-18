@@ -1,0 +1,11 @@
+{
+    "name": "updateTimeOffset",
+    "version": "1.0.0",
+    "description": "更新用户时间偏移并返回最新状态",
+    "main": "index.js",
+    "author": "Antigravity",
+    "license": "ISC",
+    "dependencies": {
+        "wx-server-sdk": "latest"
+    }
+}

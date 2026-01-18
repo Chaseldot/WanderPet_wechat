@@ -1,6 +1,5 @@
-import { mockService } from '../../services/mockData';
-
 const app = getApp();
+const db = wx.cloud.database();
 
 Page({
     data: {
@@ -10,7 +9,7 @@ Page({
         currentMonth: new Date().getMonth() + 1,
         totalCards: 0,
 
-        allCards: [], // Populated from service
+        allCards: [],
 
         // Render Columns
         leftCol: [],
@@ -20,13 +19,23 @@ Page({
         scrollTop: 0,
         scrollIntoViewId: '',
         monthOptions: [],
-        monthMap: {}
+        monthMap: {},
+        page: 0,
+        hasMore: true,
+        isLoadingMore: false
     },
 
     onLoad: function (options) {
-        const systemInfo = wx.getSystemInfoSync();
+        let systemInfo;
+        try {
+            systemInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        } catch (e) {
+            // Fallback for very old libs
+            systemInfo = { statusBarHeight: 20 };
+        }
+
         this.setData({
-            statusBarHeight: systemInfo.statusBarHeight
+            statusBarHeight: systemInfo.statusBarHeight || 20
         });
 
         // Check for city filter
@@ -37,28 +46,120 @@ Page({
             wx.setNavigationBarTitle({ title: options.city });
         }
 
-        this.loadData();
+        this.loadData(true);
     },
 
     onShow: function () {
-        // Refresh data when returning from Detail (e.g. favorite status changed)
-        this.loadData();
+        // Refresh when entering the page to ensure data consistency
+        if (this.data.allCards.length === 0) {
+            this.loadData(true);
+        }
     },
 
-    loadData: function () {
-        let cards = mockService.getAllPostcards();
+    loadData: async function (reset = false) {
+        if (this.data.isLoadingMore) return;
+        if (!reset && !this.data.hasMore) return;
 
-        // Apply City Filter
-        if (this.data.filterCity) {
-            cards = cards.filter(c => c.location && c.location.includes(this.data.filterCity));
+        if (reset) {
+            this.setData({
+                page: 0,
+                hasMore: true
+                // Do NOT clear allCards here to avoid flickering blank screen
+            });
+            // Use 'refreshing' instead of blocking loading if possible, but showLoading is fine for initial
+            if (this.data.allCards.length === 0) {
+                wx.showLoading({ title: '加载中...' });
+            }
+        } else {
+            this.setData({ isLoadingMore: true });
         }
 
-        this.setData({ allCards: cards }, () => {
-            this.layoutImages();
+        try {
+            const pageSize = 20;
+            const skip = this.data.page * pageSize;
 
-            // Sync Header Date with the Latest Card (Top of List)
-            if (cards.length > 0) {
-                const latest = cards[0]; // Sorted desc by ID
+            const res = await db.collection('postcards')
+                .where({
+                    _openid: app.globalData.openid,
+                    isReady: true
+                })
+                .orderBy('receivedTime', 'desc')
+                .skip(skip)
+                .limit(pageSize)
+                .get();
+
+            let newCards = res.data;
+            const isEnd = newCards.length < pageSize;
+
+            // --- H5 Compatibility: Image URL Conversion ---
+            // If we are in H5 or if images are stored with PRIVATE ACL, we need temp URLs
+            const cloudFileIDs = newCards
+                .map(c => c.imageUrl)
+                .filter(url => url && url.startsWith('cloud://'));
+
+            if (cloudFileIDs.length > 0) {
+                try {
+                    const urlRes = await wx.cloud.getTempFileURL({
+                        fileList: cloudFileIDs
+                    });
+                    const urlMap = {};
+                    urlRes.fileList.forEach(item => {
+                        if (item.status === 0) {
+                            urlMap[item.fileID] = item.tempFileURL;
+                        }
+                    });
+
+                    newCards = newCards.map(c => {
+                        if (c.imageUrl && urlMap[c.imageUrl]) {
+                            return { ...c, imageUrl: urlMap[c.imageUrl] };
+                        }
+                        return c;
+                    });
+                } catch (urlErr) {
+                    console.error('[Gallery] URL conversion failed', urlErr);
+                }
+            }
+
+            // Map keys
+            newCards = newCards.map(c => ({
+                ...c,
+                id: c._id
+            }));
+
+            // Filter if needed
+            if (this.data.filterCity) {
+                newCards = newCards.filter(c => c.location && c.location.includes(this.data.filterCity));
+            }
+
+            // Update List
+            const currentCards = reset ? [] : this.data.allCards;
+            const updatedList = currentCards.concat(newCards);
+
+            this.setData({
+                allCards: updatedList,
+                page: this.data.page + 1,
+                hasMore: !isEnd,
+                isLoadingMore: false
+            }, () => {
+                this.layoutImages();
+                this.updateHeaderAndMonthPicker(updatedList);
+            });
+
+        } catch (err) {
+            console.error('[Gallery] loadData failed', err);
+            wx.showToast({ title: '加载失败', icon: 'none' });
+            this.setData({ isLoadingMore: false });
+        } finally {
+            if (reset) wx.hideLoading();
+        }
+    },
+
+    // Helper extracted to keep loadData clean
+    updateHeaderAndMonthPicker: function (cards) {
+        // Sync Header Date with the Latest Card (Top of List)
+        if (cards.length > 0) {
+            const latest = cards[0];
+            if (latest.date) {
                 const parts = latest.date.match(/(\d{4}).*?(\d{1,2})/);
                 if (parts) {
                     this.setData({
@@ -67,31 +168,31 @@ Page({
                     });
                 }
             }
+        }
 
-            // Build Month List for Picker
-            const grouped = {};
-            cards.forEach(card => {
-                const parts = card.date.match(/(\d{4}).*?(\d{1,2})/);
-                if (parts) {
-                    const key = `${parts[1]}年 ${parts[2]}月`;
-                    if (!grouped[key]) {
-                        grouped[key] = card.id; // Mark the first card of the month (Newest) as anchor
-                    }
+        // Build Month List for Picker (Rebuild from full list needed)
+        const grouped = {};
+        cards.forEach(card => {
+            if (!card.date) return;
+            const parts = card.date.match(/(\d{4}).*?(\d{1,2})/);
+            if (parts) {
+                const key = `${parts[1]}年 ${parts[2]}月`;
+                if (!grouped[key]) {
+                    grouped[key] = card.id;
                 }
-            });
+            }
+        });
 
-            // Sort desc (Newest months first: 2026年 1月 -> 2025年 12月)
-            const options = Object.keys(grouped).sort((a, b) => {
-                const [y1, m1] = a.match(/\d+/g).map(Number);
-                const [y2, m2] = b.match(/\d+/g).map(Number);
-                if (y1 !== y2) return y2 - y1;
-                return m2 - m1;
-            });
+        const options = Object.keys(grouped).sort((a, b) => {
+            const [y1, m1] = a.match(/\d+/g).map(Number);
+            const [y2, m2] = b.match(/\d+/g).map(Number);
+            if (y1 !== y2) return y2 - y1;
+            return m2 - m1;
+        });
 
-            this.setData({
-                monthOptions: options,
-                monthMap: grouped
-            });
+        this.setData({
+            monthOptions: options,
+            monthMap: grouped
         });
     },
 
@@ -206,5 +307,27 @@ Page({
         wx.navigateTo({
             url: `/pages/detail/index?id=${id}&isLatest=false`
         });
+    },
+
+    onPullDownRefresh: function () {
+        this.loadData(true).then(() => {
+            wx.stopPullDownRefresh();
+        });
+    },
+
+    onReachBottom: function () {
+        if (this.data.hasMore && !this.data.isLoadingMore) {
+            this.loadData(false);
+        }
+    },
+
+    onTabItemTap: function (item) {
+        // User Request: Disable automatic refresh on tab tap
+        // this.loadData(true);
+    },
+
+    loadLatest: function () {
+        console.log('[Gallery] loadLatest triggered by global update');
+        this.loadData(true);
     }
 })

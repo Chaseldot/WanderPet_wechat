@@ -14,7 +14,16 @@
       "outputPath": ""
     },
     "useCompilerPlugins": false,
-    "minifyWXML": true
+    "minifyWXML": true,
+    "compileWorklet": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "minifyWXSS": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true
   },
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
@@ -23,5 +32,7 @@
     "include": []
   },
   "appid": "wx97a29a1486c8fb04",
-  "editorSetting": {}
+  "editorSetting": {},
+  "libVersion": "3.13.2",
+  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/"
 }

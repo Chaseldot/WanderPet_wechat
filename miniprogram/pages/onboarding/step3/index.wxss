@@ -1,0 +1,36 @@
+/* pages/onboarding/step3/index.wxss */
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background-color: #fffbf5;
+}
+
+.loading-icon {
+  width: 100rpx;
+  height: 100rpx;
+  border: 6rpx solid #e0c8b8;
+  border-top: 6rpx solid #8b5f4d;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 60rpx;
+}
+
+.status-text {
+  font-size: 34rpx;
+  color: #333;
+  margin-bottom: 20rpx;
+  font-weight: bold;
+}
+
+.sub-text {
+  font-size: 26rpx;
+  color: #999;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

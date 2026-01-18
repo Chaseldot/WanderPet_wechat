@@ -5,10 +5,12 @@
   <view class="passport-card" style="margin-top: {{navHeight}}px;">
     <!-- Top: User Info -->
     <view class="passport-top">
-        <image class="passport-avatar" src="../../images/avatar_mock.png" mode="aspectFill" />
+        <view class="passport-avatar-box">
+             <open-data type="userAvatarUrl" class="passport-avatar"></open-data>
+        </view>
         <view class="passport-info">
             <view class="name-row">
-                <text class="nickname">Chase</text>
+                <open-data type="userNickName" class="nickname"></open-data>
                 <image class="edit-icon" src="../../images/icons/edit.png" wx:if="{{false}}" /> <!-- Future feature -->
             </view>
             <view class="badge-row">
@@ -55,5 +57,11 @@
     </block>
   </view>
 
+  <!-- Delete Account Button -->
+  <view class="delete-btn-box">
+    <button class="delete-btn" bindtap="onDeleteAccount">删除账号</button>
+  </view>
+
   <view class="version-info">Release v1.0.0 Alpha</view>
+  <debug-panel />
 </view>

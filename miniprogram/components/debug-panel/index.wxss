@@ -19,6 +19,7 @@
   border-radius: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.15);
   border: 1rpx solid rgba(0,0,0,0.05);
+  animation: fadeIn 0.5s ease-out;
 }
 
 .debug-title {
@@ -45,6 +46,28 @@
 
 .debug-btn.reset {
   background: #E53935;
+}
+
+.debug-info {
+  background: #f0f0f0;
+  border-radius: 12rpx;
+  padding: 8rpx;
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 8rpx;
+}
+
+.info-day { font-size: 20rpx; color: #666; font-weight: bold; }
+.info-time { font-size: 20rpx; color: #333; font-weight: bold; }
+
+.row {
+    display: flex;
+    gap: 8rpx;
+}
+
+.debug-btn.time {
+    background: #FF9800; /* Orange for Time */
+    flex: 1;
 }
 
 /* Notification Modal */
@@ -113,4 +136,9 @@
     font-weight: 500;
     padding: 20rpx 60rpx;
     border-radius: 50rpx;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10rpx); }
+  to { opacity: 1; transform: translateY(0); }
 }

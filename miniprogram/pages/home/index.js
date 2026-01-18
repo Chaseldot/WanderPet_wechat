@@ -1,84 +1,140 @@
-import { mockService } from '../../services/mockData';
 const util = require('../../utils/util');
 
 const app = getApp();
+const db = wx.cloud.database();
 
 Page({
     data: {
+        isLoading: true, // Init state
         greeting: '早上好',
         greetingEmoji: '🌸',
-        petStatus: {
-            name: '咪咪',
-            location: '日本 · 京都',
-            desc: '正在清水寺附近闲逛...',
-            avatarUrl: ''
-        },
+        petStatus: null, // Start null to avoid flashing stale defaults
         latestPostcard: null,
         statusBarHeight: 0,
-        navBarHeight: 44
+        navBarHeight: 44,
+        newCard: null
     },
 
-    onLoad: function (options) {
-        const systemInfo = wx.getSystemInfoSync();
+    onLoad: async function (options) {
+        // --- 核心：账户初始化流程 ---
+        const systemInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         this.setData({
-            statusBarHeight: systemInfo.statusBarHeight,
+            statusBarHeight: systemInfo.statusBarHeight || 20,
             navBarHeight: 44
         });
 
         this.updateGreeting();
-        this.refreshStatus(); // Initial Load
-        this.loadLatest();
+
+        try {
+            // Wait for App to finish login/check logic
+            const loginRes = await app.waitOnLogin();
+
+            // If new user, app.js will reLaunch. We can stop here or show loading.
+            if (loginRes.isNew) return;
+
+            // Existing user: now safe to fetch status
+            await this.refreshStatus();
+
+            this.setData({ isLoading: false });
+
+        } catch (err) {
+            console.error('[Home] Init failed', err);
+            // Fallback: try to load anyway or show error
+            this.setData({ isLoading: false });
+        }
     },
 
     onShow: function () {
         this.updateGreeting();
-        this.loadLatest();
         this.refreshStatus();
-
-        // Start Heartbeat (Real-time Status Update)
-        if (this.statusTimer) clearInterval(this.statusTimer);
-        this.statusTimer = setInterval(() => {
-            this.refreshStatus();
-        }, 10000); // 10s update
     },
 
     onHide: function () {
-        if (this.statusTimer) clearInterval(this.statusTimer);
     },
 
-    refreshStatus: function () {
-        const status = mockService.getPetStatus();
-        console.log('Pet Status:', status);
+    // 替代 getPetState
+    refreshStatus: async function (newState) {
+        try {
+            const status = newState || (await wx.cloud.callFunction({ name: 'getPetState' })).result;
+            console.log('[Home] Refresh Status:', status);
 
-        const currentData = this.data.petStatus || {};
-
-        // Intelligent Update
-        let content = currentData.content;
-        const hasStateChanged = (status.state !== currentData.state);
-        const hasLocationChanged = (status.location !== currentData.location);
-
-        // If first load or state changed, refresh the main text
-        // Note: status.desc is now the Full Status Name (e.g. "探索中"). 
-        if (!content || hasStateChanged || hasLocationChanged) {
-            content = status.text || status.desc;
-        }
-
-        this.setData({
-            petStatus: {
-                name: '咪咪',
-                location: status.location,
-                content: content,
-                statusName: status.desc, // Trust the config: "探索中", "打盹中" etc.
-                state: status.state,
-                icon: status.icon,
-                color: status.color || '#4A90E2',
-                avatarUrl: ''
+            if (!status || status.state === 'ERROR') {
+                console.error('Failed to get pet status');
+                return;
             }
-        });
 
-        // Check for new incoming mail
-        if (this.data.latestPostcard && this.data.latestPostcard.id !== (mockService.getLatestPostcard() || {}).id) {
-            this.loadLatest();
+            // Transform Backend State to Frontend Prop
+            // Backend returns: { state, desc, locationName, icon, text, color, virtualTime, latestPostcard }
+
+            const currentData = this.data.petStatus || {};
+            let content = currentData.content;
+            const hasStateChanged = (status.state !== currentData.state);
+            const hasLocationChanged = (status.locationName !== currentData.location);
+
+            // If first load or state changed, refresh the main text
+            if (!content || hasStateChanged || hasLocationChanged) {
+                content = status.text || status.desc;
+            }
+
+            const petName = status.petName || '咪咪';
+            const avatarUrl = status.avatarUrl || '';
+
+            this.setData({
+                petStatus: {
+                    name: petName,
+                    location: status.locationName || status.location,
+                    content: content,
+                    statusName: status.desc,
+                    state: status.state,
+                    icon: status.icon,
+                    color: status.color || '#4A90E2',
+                    avatarUrl: avatarUrl,
+                    virtualTime: status.virtualTime
+                }
+            });
+
+            // --- Core Postcard Sync Logic ---
+            if (status.latestPostcard) {
+                let card = status.latestPostcard;
+
+                // --- H5 Compatibility: Image URL Conversion ---
+                if (card.imageUrl && card.imageUrl.startsWith('cloud://')) {
+                    try {
+                        const urlRes = await wx.cloud.getTempFileURL({
+                            fileList: [card.imageUrl]
+                        });
+                        if (urlRes.fileList && urlRes.fileList[0] && urlRes.fileList[0].status === 0) {
+                            card.imageUrl = urlRes.fileList[0].tempFileURL;
+                        }
+                    } catch (urlErr) {
+                        console.error('[Home] URL conversion failed', urlErr);
+                    }
+                }
+
+                // Just update silent, DebugPanel will handle popup
+                this.setData({ latestPostcard: card }, () => {
+                    this.updateTimeDisplay(status.virtualTime);
+                });
+            } else {
+                // FALLBACK: Use Avatar as "Initial Postcard"
+                if (avatarUrl) {
+                    this.setData({
+                        latestPostcard: {
+                            isPlaceholder: true, // Mark as placeholder
+                            imageUrl: avatarUrl,
+                            title: '初次见面',
+                            summary: `${petName} 正在整理背包，准备出发探索世界...`,
+                            location: '温暖的家',
+                            date: util.formatTime(new Date())
+                        }
+                    });
+                } else {
+                    this.setData({ latestPostcard: null });
+                }
+            }
+
+        } catch (err) {
+            console.error('[Home] refreshStatus failed', err);
         }
     },
 
@@ -110,28 +166,37 @@ Page({
         });
     },
 
-    loadLatest: function () {
-        // Get the latest card dynamically
-        const card = mockService.getLatestPostcard();
+    // Helper to refresh just the time string
+    updateTimeDisplay: function (virtualNow) {
+        const card = this.data.latestPostcard;
+        if (!card) return;
 
-        if (card) {
-            let timeDisplay = '';
-            // card.createTime is now a timestamp Number (e.g. 173...)
-            if (card.createTime) {
-                const friendly = util.getFriendlyTime(new Date(card.createTime));
-                if (friendly.includes('前') || friendly === '刚刚') {
-                    timeDisplay = `${friendly} 寄来`;
-                } else {
-                    // Split Location for shorter display?
-                    timeDisplay = `${friendly} 寄来`;
-                }
+        const now = virtualNow || (this.data.petStatus && this.data.petStatus.virtualTime) || Date.now();
+
+        // Determine Timestamp: Prioritize receivedTime for "time ago" display
+        // createTime is when pet sent it, receivedTime is when user opened it
+        let timestamp = card.receivedTime || card.createTime || card.triggerTime;
+        let timeDisplay = '';
+
+        if (timestamp) {
+            const dateObj = (timestamp instanceof Date) ? timestamp : new Date(timestamp);
+            const friendly = util.getFriendlyTime(dateObj, now);
+            if (friendly) {
+                timeDisplay = `${friendly} 寄来`;
             } else {
-                timeDisplay = `${card.date} 寄来`;
+                timeDisplay = '刚刚 寄来';
             }
-            card.timeDisplay = timeDisplay;
+        } else if (card.date) {
+            timeDisplay = `${card.date} 寄来`;
+        } else {
+            timeDisplay = '刚刚 寄来';
         }
 
-        this.setData({ latestPostcard: card || null });
+        if (this.data.latestPostcard.timeDisplay !== timeDisplay) {
+            this.setData({
+                ['latestPostcard.timeDisplay']: timeDisplay
+            });
+        }
     },
 
     onCardPreview: function (e) {
@@ -144,7 +209,7 @@ Page({
     onCardDetail: function (e) {
         if (this.data.latestPostcard) {
             wx.navigateTo({
-                url: `/pages/detail/index?id=${this.data.latestPostcard.id}&isLatest=true`
+                url: `/pages/detail/index?id=${this.data.latestPostcard._id}&isLatest=true` // Use _id
             });
         }
     },
@@ -152,17 +217,26 @@ Page({
     // Debug Handlers
     onTestNewCard: function () {
         wx.showLoading({ title: '时空穿梭...' });
-        setTimeout(() => {
-            wx.hideLoading();
-            // Force generate next card
-            const newCard = mockService.addNextPostcard();
-            if (newCard) {
-                this.loadLatest();
-                wx.showToast({ title: '收到新信!', icon: 'success' });
-            } else {
-                wx.showToast({ title: '暂无新信', icon: 'none' });
+        // Call Cloud Function directly
+        wx.cloud.callFunction({
+            name: 'triggerNextPostcard',
+            success: (res) => {
+                wx.hideLoading();
+                const result = res.result;
+                if (result && result.postcardId) {
+                    wx.showToast({ title: '收到新信!', icon: 'success' });
+                    // Debug Panel will handle the popup check
+                    setTimeout(() => { this.refreshStatus(); }, 4000);
+                } else {
+                    wx.showToast({ title: '暂无新信', icon: 'none' });
+                }
+            },
+            fail: (err) => {
+                wx.hideLoading();
+                console.error('Trigger failed', err);
+                wx.showToast({ title: '发送失败', icon: 'error' });
             }
-        }, 500);
+        });
     },
 
     onResetData: function () {
@@ -171,12 +245,31 @@ Page({
             content: '确定要清空所有记录并恢复初始状态吗？',
             success: (res) => {
                 if (res.confirm) {
-                    mockService.resetData();
-                    this.refreshStatus();
-                    this.loadLatest();
-                    wx.showToast({ title: '已重置', icon: 'success' });
+                    wx.showLoading({ title: '重置中...' });
+                    wx.cloud.callFunction({
+                        name: 'resetUserData',
+                        success: () => {
+                            wx.hideLoading();
+                            wx.showToast({ title: '已重置', icon: 'success' });
+                            this.refreshStatus();
+                        },
+                        fail: () => {
+                            wx.hideLoading();
+                            wx.showToast({ title: '重置失败', icon: 'error' });
+                        }
+                    });
                 }
             }
         });
+    },
+
+    onPullDownRefresh: function () {
+        this.refreshStatus().then(() => {
+            wx.stopPullDownRefresh();
+        });
+    },
+
+    onTabItemTap: function (item) {
+        this.refreshStatus();
     }
 })

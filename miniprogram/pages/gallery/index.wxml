@@ -30,7 +30,7 @@
     scroll-with-animation
     scroll-top="{{scrollTop}}"
     scroll-into-view="{{scrollIntoViewId}}"
-    bindscroll="onScroll"
+    bindscrolltolower="onReachBottom"
     style="margin-top: {{navBarHeight + 20}}px; height: calc(100vh - {{navBarHeight + statusBarHeight + 60}}px);"
   >
     <view class="waterfall-container">
@@ -73,8 +73,15 @@
       <text>还没有收到明信片哦...</text>
     </view>
 
+    <!-- Loading Footer -->
+    <view class="loading-footer" style="padding: 20px 0; text-align: center; color: #999; font-size: 12px;">
+         <text wx:if="{{isLoadingMore}}">加载中...</text>
+         <text wx:elif="{{!hasMore && totalCards > 0}}">—— 没有更多了 ——</text>
+         <text wx:elif="{{hasMore}}">上拉加载更多</text>
+    </view>
+
     <view class="bottom-spacer"></view>
   </scroll-view>
   <debug-panel />
 </view>
-<debug-panel />
+

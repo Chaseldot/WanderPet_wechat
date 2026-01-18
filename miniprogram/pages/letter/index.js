@@ -1,6 +1,7 @@
-import { mockService } from '../../services/mockData';
-
 const app = getApp();
+const db = wx.cloud.database();
+
+
 
 Page({
     data: {
@@ -36,7 +37,7 @@ Page({
         });
     },
 
-    onSend: function () {
+    onSend: async function () {
         if (this.data.content.length === 0) return;
 
         wx.showLoading({ title: '投递中...' });
@@ -45,16 +46,20 @@ Page({
         const now = new Date();
         const dateStr = `${now.getFullYear()}.${(now.getMonth() + 1).toString().padStart(2, '0')}.${now.getDate().toString().padStart(2, '0')}`;
 
-        setTimeout(() => {
+        setTimeout(async () => {
             wx.hideLoading();
 
             // SAVE REPLY
-            mockService.addReply({
-                postcardId: this.data.postcardId,
-                content: this.data.content,
-                targetName: this.data.targetName,
-                postcardImage: this.data.postcardImage,
-                date: dateStr
+            // SAVE REPLY
+            await db.collection('replies').add({
+                data: {
+                    postcardId: this.data.postcardId,
+                    content: this.data.content,
+                    targetName: this.data.targetName,
+                    postcardImage: this.data.postcardImage,
+                    date: dateStr,
+                    createTime: db.serverDate()
+                }
             });
 
             wx.showToast({ title: '已投递 📮', icon: 'success' });

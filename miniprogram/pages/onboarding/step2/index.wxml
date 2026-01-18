@@ -1,3 +1,41 @@
+<!--pages/onboarding/step2/index.wxml-->
 <view class="container">
-  <text>开启旅程 Step 2: 灵魂注入</text>
+  <view class="title">关于你的伙伴...</view>
+  
+  <view class="form-group">
+    <view class="label">名字</view>
+    <input class="input" placeholder="给它取个名字" bindinput="onNameInput" value="{{petName}}" />
+  </view>
+
+  <view class="form-group">
+    <view class="label">种类</view>
+    <view class="type-selector">
+      <view class="type-btn {{petType === 'cat' ? 'selected' : ''}}" bindtap="onTypeSelect" data-type="cat">
+        🐱 猫咪
+      </view>
+      <view class="type-btn {{petType === 'dog' ? 'selected' : ''}}" bindtap="onTypeSelect" data-type="dog">
+        🐶 狗狗
+      </view>
+    </view>
+  </view>
+
+  <view class="form-group">
+    <view class="label">性格 (多选)</view>
+    <view class="tags-container">
+      <view class="tag {{item.selected ? 'selected' : ''}}" 
+            wx:for="{{personalityTags}}" 
+            wx:key="id" 
+            bindtap="onToggleTag" 
+            data-index="{{index}}">
+        {{item.name}}
+      </view>
+    </view>
+  </view>
+
+  <view class="form-group">
+    <view class="label">共同回忆 (选填)</view>
+    <textarea class="textarea" placeholder="写下你们之间难忘的故事..." bindinput="onMemoriesInput" value="{{memories}}" />
+  </view>
+
+  <button class="btn-next" bindtap="onNext" disabled="{{!petName}}">完成</button>
 </view>

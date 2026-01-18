@@ -8,6 +8,7 @@
         "pages/detail/index",
         "pages/onboarding/step1/index",
         "pages/onboarding/step2/index",
+        "pages/onboarding/step3/index",
         "pages/location/index",
         "pages/letter/index",
         "pages/city_memories/index"

@@ -1,3 +1,14 @@
+<!--pages/onboarding/step1/index.wxml-->
 <view class="container">
-  <text>开启旅程 Step 1: 基础信息</text>
+  <view class="title">选择一张照片做头像吧</view>
+  
+  <view class="upload-area" bindtap="onChooseImage">
+    <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill" class="avatar-preview"></image>
+    <view wx:else class="upload-placeholder">
+      <view class="icon">+</view>
+      <text>点击上传</text>
+    </view>
+  </view>
+
+  <button class="btn-next" bindtap="onNext" disabled="{{!avatarUrl}}">下一步</button>
 </view>

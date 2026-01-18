@@ -46,13 +46,19 @@
 }
 
 /* ... (Header ok) ... */
+.collection-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
 
 /* Swiper */
 .memory-swiper {
     width: 100%;
     /* Fixed height relative to screen to position cards nicely */
     height: 900rpx; 
-    margin-top: 40rpx; 
+    margin-top: 10rpx; 
     margin-bottom: 20rpx; /* Space between swiper and footer */
     flex-shrink: 0;
 }
@@ -176,6 +182,9 @@
     box-shadow: 0 16rpx 40rpx rgba(139, 95, 77, 0.15);
     transition: all 0.3s ease;
     transform: scale(0.92); /* Default slightly smaller */
+    display: flex; /* Ensure inner image fills */
+    justify-content: center;
+    align-items: center;
 }
 
 .memory-poster.active {
@@ -241,6 +250,15 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
+}
+
+.poster-desc-summary {
+    font-size: 24rpx; /* Smaller */
+    color: rgba(255, 255, 255, 0.7); /* Greyish/Transparent White */
+    margin-bottom: 8rpx;
+    letter-spacing: 1rpx;
+    max-width: 80%;
+    text-shadow: none;
 }
 
 .poster-spot {

@@ -22,7 +22,7 @@
     align-items: center;
 }
 
-.passport-avatar {
+.passport-avatar-box {
     width: 120rpx;
     height: 120rpx;
     border-radius: 50%;
@@ -30,6 +30,13 @@
     border: 4rpx solid #fff;
     box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.05);
     margin-right: 32rpx;
+    overflow: hidden; /* Important for open-data radius */
+}
+
+.passport-avatar {
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .passport-info {
@@ -173,5 +180,30 @@
     text-align: center;
     font-size: 22rpx;
     color: #ccc;
-    margin-top: 60rpx;
+    margin-top: 30rpx;
+    padding-bottom: 60rpx;
+}
+
+/* Delete Button */
+.delete-btn-box {
+    margin: 40rpx 30rpx 0rpx 30rpx;
+}
+
+.delete-btn {
+    background: #ffffff !important;
+    color: #FF4D4F !important;
+    font-size: 30rpx;
+    border-radius: 24rpx;
+    border: none;
+    box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.05);
+    font-weight: 500;
+}
+
+.delete-btn::after {
+    border: none;
+}
+
+.delete-btn:active {
+    background: #fafafa !important;
+    opacity: 0.8;
 }

@@ -11,8 +11,8 @@
     <view class="collection-header">
         <!-- Pet Info -->
         <view class="pet-profile">
-            <image class="pet-avatar" src="../../images/avatar_mock.png" mode="aspectFill" />
-            <text class="pet-name">咪咪</text> <!-- Could be dynamic -->
+            <image class="pet-avatar" src="{{petInfo.avatar || '../../images/avatar_mock.png'}}" mode="aspectFill" />
+            <text class="pet-name">{{petInfo.name || '咪咪'}}</text> <!-- Could be dynamic -->
         </view>
         
         <!-- City/Spot Name (Dynamic) -->
@@ -57,7 +57,7 @@
                     <!-- Info Overlay (Bottom) -->
                     <view class="poster-info" wx:if="{{item.isUnlocked}}">
                         <view class="info-content">
-                            <text class="poster-spot">{{item.variantName}}</text>
+                            <text class="poster-desc-summary" wx:if="{{item.summary}}">{{item.summary}}</text>
                             <text class="poster-title">{{item.title}}</text>
                             <text class="poster-date">{{item.date}}</text>
                         </view>

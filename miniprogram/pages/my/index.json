@@ -2,6 +2,8 @@
     "navigationBarTitleText": "个人中心",
     "navigationStyle": "custom",
     "usingComponents": {
-        "navigation-bar": "../../components/navigation-bar/index"
-    }
+        "navigation-bar": "../../components/navigation-bar/index",
+        "debug-panel": "../../components/debug-panel/index"
+    },
+    "enablePullDownRefresh": true
 }

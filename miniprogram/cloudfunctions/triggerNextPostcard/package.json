@@ -1,0 +1,11 @@
+{
+    "name": "getnextpostcard",
+    "version": "1.0.0",
+    "description": "获取下一封信件",
+    "main": "index.js",
+    "author": "Antigravity",
+    "license": "ISC",
+    "dependencies": {
+        "wx-server-sdk": "latest"
+    }
+}

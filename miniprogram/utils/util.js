@@ -22,10 +22,8 @@ const formatNumber = n => {
  * - > 24 hours: "YYYY年M月D日" (Absolute Date)
  * @param {number} timestamp - MS timestamp
  */
-const getFriendlyTime = (timestamp) => {
+const getFriendlyTime = (timestamp, now = Date.now()) => {
     if (!timestamp) return '';
-
-    const now = Date.now();
     const diff = now - timestamp;
 
     // Future protection (if local time is behind server time slightly)

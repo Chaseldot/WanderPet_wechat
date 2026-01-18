@@ -4,5 +4,6 @@
     "usingComponents": {
         "navigation-bar": "../../components/navigation-bar/index",
         "debug-panel": "../../components/debug-panel/index"
-    }
+    },
+    "enablePullDownRefresh": true
 }
